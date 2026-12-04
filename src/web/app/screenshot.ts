@@ -113,6 +113,16 @@ function drawRoundedRect(
   ctx.closePath();
 }
 
+async function loadImageUrl(url: string): Promise<HTMLImageElement | null> {
+  return new Promise((resolve) => {
+    const img = new Image();
+    img.crossOrigin = 'anonymous';
+    img.onload = () => resolve(img);
+    img.onerror = () => resolve(null);
+    img.src = url;
+  });
+}
+
 export async function exportPngScreenshot(
   state: AppState,
   primaryIframe: HTMLIFrameElement | null,
@@ -187,61 +197,63 @@ export async function exportPngScreenshot(
     ctx.fillStyle = isLight ? '#526074' : '#9aa7bc';
     ctx.fillText('LTE   BT   Nix', bezelPad + screenW - 165, bezelPad + 30);
 
-    // Driving Strip (if active)
+    // Driving Strip (if active) — pure OLED black studio card + photorealistic car render
     if (showStrip) {
       const sx = bezelPad;
       const sy = bezelPad + topBarH;
       const sw = isVertical ? screenW : stripW;
       const sh = isVertical ? stripH : screenH - topBarH - dockH;
-      ctx.fillStyle = isLight ? '#eef1f5' : '#161b24';
+      ctx.fillStyle = '#000000';
       ctx.fillRect(sx, sy, sw, sh);
 
-      ctx.fillStyle = isLight ? '#121721' : '#eef3fb';
-      ctx.font = 'bold 64px Inter, sans-serif';
-      ctx.fillText('65', sx + 26, sy + 76);
-      ctx.fillStyle = isLight ? '#526074' : '#9aa7bc';
-      ctx.font = 'bold 18px Inter, sans-serif';
-      ctx.fillText('MPH', sx + 110, sy + 76);
+      ctx.fillStyle = '#ffffff';
+      ctx.font = '300 62px Inter, sans-serif';
+      ctx.fillText('65', sx + 26, sy + 70);
+      ctx.fillStyle = '#8b93a2';
+      ctx.font = '600 16px Inter, sans-serif';
+      ctx.fillText('MPH', sx + 104, sy + 70);
 
-      // Stylized car outline
-      const carCx = sx + sw / 2;
-      const carCy = sy + sh / 2 - (isVertical ? 0 : 20);
-      drawRoundedRect(ctx, carCx - 54, carCy - 95, 108, 190, isCyber ? 6 : 36);
-      ctx.fillStyle = isLight ? '#cfd8e5' : '#263348';
-      ctx.fill();
-      ctx.strokeStyle = isCyber ? '#e31937' : '#3b82f6';
-      ctx.lineWidth = 3;
-      ctx.stroke();
-      ctx.fillStyle = isLight ? '#334155' : '#93a4bd';
-      ctx.font = 'bold 13px monospace';
-      ctx.textAlign = 'center';
-      ctx.fillText(profile.carLabel, carCx, carCy + 5);
-      ctx.textAlign = 'left';
+      // Draw photorealistic studio car render
+      const carImg = await loadImageUrl(profile.carImage);
+      if (carImg && carImg.naturalWidth > 0) {
+        const aspect = carImg.naturalWidth / carImg.naturalHeight;
+        const drawW = Math.min(sw * 0.96, 680);
+        const drawH = drawW / aspect;
+        const dx = sx + (sw - drawW) / 2;
+        const dy = sy + (sh - (isVertical ? 0 : 120) - drawH) / 2 + 24;
+        ctx.drawImage(carImg, dx, dy, drawW, drawH);
+      }
+
+      // Minimalist Lock / Frunk / Trunk callouts
+      ctx.fillStyle = '#e6ebf2';
+      ctx.font = '600 16px Inter, sans-serif';
+      ctx.fillText('Open Frunk', sx + sw * 0.08, sy + sh * 0.3);
+      ctx.fillText(profile.id === 'cybertruck' ? 'Open Tonneau' : 'Open Trunk', sx + sw * 0.72, sy + sh * 0.24);
 
       // Mini Media Card
       if (!isVertical) {
         const mx = sx + 18;
-        const my = sy + sh - 108;
+        const my = sy + sh - 114;
         const mw = sw - 36;
-        drawRoundedRect(ctx, mx, my, mw, 90, 12);
-        ctx.fillStyle = isLight ? '#ffffff' : '#1d2431';
+        drawRoundedRect(ctx, mx, my, mw, 96, 14);
+        ctx.fillStyle = '#15171c';
         ctx.fill();
-        ctx.strokeStyle = isLight ? '#c5cedb' : '#273041';
+        ctx.strokeStyle = 'rgba(255,255,255,0.09)';
         ctx.lineWidth = 1.5;
         ctx.stroke();
-        ctx.fillStyle = '#22d3ee';
-        ctx.font = 'bold 15px Inter, sans-serif';
+        ctx.fillStyle = '#ffffff';
+        ctx.font = '600 17px Inter, sans-serif';
         ctx.fillText(
-          (state.media.metadata?.title || 'MediaSession Standby').slice(0, 32),
-          mx + 16,
-          my + 36
+          (state.media.metadata?.title || 'MediaSession Ready').slice(0, 32),
+          mx + 18,
+          my + 38
         );
-        ctx.fillStyle = isLight ? '#526074' : '#9aa7bc';
+        ctx.fillStyle = '#8e95a3';
         ctx.font = '14px Inter, sans-serif';
         ctx.fillText(
           (state.media.metadata?.artist || 'Tesla In-Car Audio').slice(0, 36),
-          mx + 16,
-          my + 62
+          mx + 18,
+          my + 66
         );
       }
     }

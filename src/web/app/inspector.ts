@@ -1,10 +1,13 @@
-import { FIRMWARE_PRESETS, getFirmwarePreset, type FirmwareId } from '../../worker/profiles';
+import { COPYABLE_DETECTOR_SNIPPET } from '../../worker/detect';
+import { FIRMWARE_PRESETS, getFirmwarePreset, getProfile, type FirmwareId } from '../../worker/profiles';
 import { formatScorecardMarkdown } from './scorecard';
 import type { AppState, CustomHeaderRow, InspectorTab } from './types';
 
 export interface InspectorCallbacks {
   onSelectTab: (tab: InspectorTab) => void;
   onRunDiffInspect: () => void;
+  onRedetectCar: () => void;
+  onSyncToDetectedCar: () => void;
   onApplyUaConfig: (
     fwId: FirmwareId,
     customUa: string,
@@ -69,6 +72,8 @@ export class InspectorController {
 
     if (state.activeTab === 'score') {
       this.renderScoreTab(state);
+    } else if (state.activeTab === 'detect') {
+      this.renderDetectTab(state);
     } else if (state.activeTab === 'headers') {
       this.renderHeadersTab(state);
     } else if (state.activeTab === 'ua') {
@@ -76,6 +81,67 @@ export class InspectorController {
     } else {
       this.renderConsoleTab(state);
     }
+  }
+
+  private renderDetectTab(state: AppState): void {
+    const host = state.hostDetection;
+    const emu = state.emulatedDetection;
+    const profile = getProfile(state.profileId);
+
+    this.bodyEl.innerHTML = `
+      <div class="kv-block">
+        <div class="kv-title" style="display:flex;justify-content:space-between;align-items:center;">
+          <span>YOUR CURRENT BROWSER</span>
+          <span class="chk-pill ${host.isTesla ? 'pass' : 'warn'}">${host.isTesla ? `TESLA ${host.confidence}%` : 'DESKTOP / HOST'}</span>
+        </div>
+        <div class="kv-line"><span class="kv-k">Detected:</span> ${esc(host.vehicleLabel)}</div>
+        <div class="kv-line"><span class="kv-k">MCU:</span> ${esc(host.mcuDetail)}</div>
+        ${host.firmwareVersion ? `<div class="kv-line"><span class="kv-k">Firmware:</span> Tesla/${esc(host.firmwareVersion)}</div>` : ''}
+        ${host.evidence.map((e) => `<div class="kv-line">&bull; ${esc(e)}</div>`).join('')}
+        <div class="ins-actions" style="margin-top:6px;">
+          <button type="button" class="ins-btn primary" id="redetectCarBtn">Re-Detect My Car</button>
+          ${host.isTesla ? '<button type="button" class="ins-btn" id="syncDetectedBtn">Match My Car</button>' : ''}
+        </div>
+      </div>
+
+      <div class="kv-block">
+        <div class="kv-title" style="display:flex;justify-content:space-between;align-items:center;">
+          <span>WHAT SITES DETECT INSIDE EMULATOR</span>
+          <span class="chk-pill pass">${emu.confidence}% MATCH</span>
+        </div>
+        <div class="kv-line"><span class="kv-k">Vehicle:</span> ${esc(emu.vehicleLabel)}</div>
+        <div class="kv-line"><span class="kv-k">MCU Tier:</span> ${esc(emu.mcuTier)} (${esc(emu.mcuDetail)})</div>
+        <div class="kv-line"><span class="kv-k">Panel / Cores:</span> ${profile.panel.width}&times;${profile.panel.height} · ${profile.cores} cores · ${profile.memoryGb} GB</div>
+        <div class="kv-line"><span class="kv-k">Spoofed GPU:</span> ${esc(profile.gpuRenderer)}</div>
+        <div class="kv-line"><span class="kv-k">Mode:</span> ${emu.detectedMode === 'parked' ? 'Parked Fullscreen' : 'Driving Split-Screen'}</div>
+        ${emu.evidence.map((e) => `<div class="kv-line">&bull; ${esc(e)}</div>`).join('')}
+      </div>
+
+      <div class="kv-block">
+        <div class="kv-title">ADD CAR DETECTION TO YOUR SITE</div>
+        <div class="kv-line">Zero-dependency JS detector + live edge endpoint <code>/api/detect</code>.</div>
+        <div class="ins-actions" style="margin-top:6px;">
+          <button type="button" class="ins-btn primary" id="copyDetectJsBtn">Copy detectTeslaCar() JS</button>
+          <button type="button" class="ins-btn" id="copyDetectJsonBtn">Copy JSON</button>
+        </div>
+      </div>
+    `;
+
+    document.getElementById('redetectCarBtn')?.addEventListener('click', () => {
+      this.callbacks.onRedetectCar();
+    });
+    document.getElementById('syncDetectedBtn')?.addEventListener('click', () => {
+      this.callbacks.onSyncToDetectedCar();
+    });
+    document.getElementById('copyDetectJsBtn')?.addEventListener('click', () => {
+      this.callbacks.onCopyText(COPYABLE_DETECTOR_SNIPPET, 'Copied detectTeslaCar() JS snippet');
+    });
+    document.getElementById('copyDetectJsonBtn')?.addEventListener('click', () => {
+      this.callbacks.onCopyText(
+        JSON.stringify({ host: state.hostDetection, emulated: state.emulatedDetection }, null, 2),
+        'Copied detection JSON'
+      );
+    });
   }
 
   private renderScoreTab(state: AppState): void {

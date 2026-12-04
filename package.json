@@ -13,7 +13,7 @@
     "build": "bun run scripts/build.ts",
     "dev": "bun run build && wrangler dev --port 8788",
     "typecheck": "bunx tsc --noEmit",
-    "test": "bun run build && bun test tests/security.test.ts tests/proxy.test.ts tests/scorecard.test.ts",
+    "test": "bun run build && bun test tests/security.test.ts tests/proxy.test.ts tests/scorecard.test.ts tests/detect.test.ts",
     "test:e2e": "bun run tests/smoke.spec.ts",
     "deploy": "bun run build && wrangler deploy"
   },

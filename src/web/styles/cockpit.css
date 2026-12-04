@@ -199,6 +199,29 @@ html, body {
 .act-btn.accent-purple:hover {
   background: var(--purple-soft);
 }
+.act-btn.detect-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border-color: rgba(34, 211, 238, 0.42);
+  color: var(--cyan);
+}
+.act-btn.detect-btn.is-tesla {
+  border-color: rgba(52, 211, 153, 0.65);
+  background: var(--green-soft);
+  color: var(--green);
+}
+.detect-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--cyan);
+  box-shadow: 0 0 6px var(--cyan);
+}
+.act-btn.detect-btn.is-tesla .detect-dot {
+  background: var(--green);
+  box-shadow: 0 0 8px var(--green);
+}
 
 .grade-pill {
   height: 30px;
@@ -362,7 +385,7 @@ html, body {
 }
 .footer-brand a:hover { text-decoration: underline; }
 
-/* ---------------- TESLA HARDWARE BEZEL & OS CHROME ---------------- */
+/* ---------------- TESLA OS v12/v13 STUDIO HARDWARE BEZEL & CHROME ---------------- */
 .tesla-slot {
   position: relative;
   flex-shrink: 0;
@@ -374,285 +397,397 @@ html, body {
   top: 0;
   left: 0;
   transform-origin: top left;
-  border-radius: 34px;
-  padding: 26px;
-  background: linear-gradient(155deg, #272d38, #0e1218 45%, #1c222d);
+  border-radius: 26px;
+  padding: 14px;
+  background: linear-gradient(155deg, #22262e, #0a0b0e 42%, #171a20);
   box-shadow:
-    0 24px 60px rgba(0, 0, 0, 0.78),
-    inset 0 1px 0 rgba(255, 255, 255, 0.16),
-    inset 0 0 0 2px #07090e;
-  border: 2px solid #353e4f;
+    0 30px 72px rgba(0, 0, 0, 0.85),
+    inset 0 1px 0 rgba(255, 255, 255, 0.14),
+    inset 0 0 0 1.5px #050608;
+  border: 1.5px solid #2b303a;
 }
 
 .tesla-unit.no-bezel {
   padding: 0;
-  border-radius: 14px;
+  border-radius: 12px;
   background: transparent;
-  border: 2px solid var(--border-bright);
-  box-shadow: 0 12px 34px rgba(0, 0, 0, 0.55);
+  border: 1.5px solid var(--border-bright);
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.6);
 }
 
 .tesla-unit.style-cybertruck {
-  border-radius: 10px;
-  background: linear-gradient(145deg, #2e333a, #101317 50%, #242930);
-  border: 3px solid #596370;
+  border-radius: 8px;
+  background: linear-gradient(145deg, #2b2f35, #0a0b0d 50%, #20242a);
+  border: 2px solid #525b68;
 }
 .tesla-unit.style-cybertruck .tesla-screen {
-  border-radius: 4px;
+  border-radius: 3px;
 }
 
 .tesla-screen {
   position: relative;
   width: 100%;
   height: 100%;
-  border-radius: 16px;
+  border-radius: 14px;
   overflow: hidden;
   display: flex;
   flex-direction: column;
   user-select: none;
-  /* Night theme defaults */
-  --ts-bg: #101319;
-  --ts-bar: #0c0f14;
-  --ts-strip: #161b24;
-  --ts-card: #1d2431;
-  --ts-chrome: #181e29;
-  --ts-input: #0e1219;
-  --ts-dock: #0b0e13;
-  --ts-border: #273041;
-  --ts-text: #eef3fb;
-  --ts-muted: #9aa7bc;
-  --ts-dim: #66758c;
+  /* Authentic Tesla OS v12/v13 Night palette: true OLED black */
+  --ts-bg: #000000;
+  --ts-strip: #000000;
+  --ts-card: #15171c;
+  --ts-card-border: rgba(255, 255, 255, 0.08);
+  --ts-chrome: #0f1116;
+  --ts-input: #1a1d24;
+  --ts-dock: #000000;
+  --ts-border: rgba(255, 255, 255, 0.09);
+  --ts-text: #f4f6fa;
+  --ts-muted: #98a0ad;
+  --ts-dim: #555c68;
   --ts-accent: #3b82f6;
+  --ts-hairline: rgba(255, 255, 255, 0.34);
   background: var(--ts-bg);
   color: var(--ts-text);
   font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
 }
 
 .tesla-screen[data-theme="light"] {
-  --ts-bg: #e7ebf0;
-  --ts-bar: #dde2e9;
-  --ts-strip: #eef1f5;
+  --ts-bg: #eceef1;
+  --ts-strip: #111317;
   --ts-card: #ffffff;
-  --ts-chrome: #f1f4f8;
+  --ts-card-border: rgba(15, 23, 42, 0.1);
+  --ts-chrome: #f4f6f9;
   --ts-input: #ffffff;
-  --ts-dock: #d8dee7;
-  --ts-border: #c5cedb;
-  --ts-text: #121721;
-  --ts-muted: #526074;
-  --ts-dim: #7b889c;
+  --ts-dock: #f2f4f7;
+  --ts-border: rgba(15, 23, 42, 0.12);
+  --ts-text: #11151d;
+  --ts-muted: #556070;
+  --ts-dim: #8a94a4;
   --ts-accent: #2563eb;
+  --ts-hairline: rgba(255, 255, 255, 0.38);
 }
 
 .tesla-unit.style-cybertruck .tesla-screen {
-  --ts-bg: #08090b;
-  --ts-bar: #060708;
-  --ts-strip: #111317;
-  --ts-card: #191c22;
-  --ts-chrome: #12151a;
-  --ts-dock: #050607;
-  --ts-border: #333944;
   --ts-accent: #e31937;
 }
-.tesla-unit.style-cybertruck .tesla-screen[data-theme="light"] {
-  --ts-bg: #e2e5ea;
-  --ts-bar: #d5d9e0;
-  --ts-strip: #ebedf1;
-  --ts-card: #f8f9fb;
-  --ts-chrome: #eef0f4;
-  --ts-dock: #cfd4dc;
-  --ts-border: #b4bcc8;
-  --ts-text: #0f131a;
-}
 
-/* Tesla Top Status Bar */
-.ts-statusbar {
-  height: 54px;
-  flex-shrink: 0;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 0 28px;
-  background: var(--ts-bar);
-  border-bottom: 1px solid var(--ts-border);
-  font-size: 20px;
-  font-weight: 600;
-}
-.ts-sb-left, .ts-sb-center, .ts-sb-right {
-  display: flex;
-  align-items: center;
-  gap: 20px;
-}
-.ts-gears {
-  display: flex;
-  gap: 12px;
-  font-weight: 700;
-  letter-spacing: 0.05em;
-  color: var(--ts-dim);
-}
-.ts-gears .gear-active {
-  color: var(--ts-text);
-  transform: scale(1.1);
-}
-.ts-batt {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  color: var(--ts-muted);
-  font-size: 19px;
-}
-.ts-batt-icon {
-  width: 36px;
-  height: 17px;
-  border: 2px solid var(--ts-muted);
-  border-radius: 4px;
-  padding: 2px;
-  position: relative;
-}
-.ts-batt-icon::after {
-  content: "";
-  position: absolute;
-  right: -5px;
-  top: 3px;
-  width: 3px;
-  height: 7px;
-  background: var(--ts-muted);
-  border-radius: 0 2px 2px 0;
-}
-.ts-batt-fill {
-  width: 78%;
-  height: 100%;
-  background: #34d399;
-  border-radius: 1px;
-}
-.ts-sb-pill {
-  font-size: 15px;
-  font-weight: 700;
-  color: var(--ts-muted);
-  background: var(--ts-card);
-  border: 1px solid var(--ts-border);
-  padding: 4px 12px;
-  border-radius: 999px;
-}
-
-/* Tesla Middle Area (Landscape split OR Portrait vertical split) */
+/* Main Content Area above Dock */
 .ts-body {
   flex: 1;
   min-height: 0;
   display: flex;
   flex-direction: row;
   overflow: hidden;
+  background: var(--ts-bg);
 }
 .ts-body.layout-vertical {
   flex-direction: column;
 }
 
-/* Left Driving Visualization Strip */
+/* ============================================================================
+   LEFT VEHICLE STUDIO CARD (Matches authentic Tesla OS v12/v13 reference)
+   ============================================================================ */
 .ts-drive-strip {
   flex: 1;
   min-width: 0;
   min-height: 0;
-  background: var(--ts-strip);
-  border-right: 1px solid var(--ts-border);
+  background: radial-gradient(ellipse at 50% 58%, #101318 0%, #000000 68%);
+  border-right: 1px solid rgba(255, 255, 255, 0.08);
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  padding: 26px 26px 22px;
+  padding: 20px 24px 18px;
   position: relative;
   overflow: hidden;
+  color: #f4f6fa;
 }
 .ts-body.layout-vertical .ts-drive-strip {
   border-right: none;
-  border-bottom: 1px solid var(--ts-border);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
   flex-direction: row;
-  align-items: center;
-  padding: 20px 30px;
+  align-items: stretch;
+  gap: 24px;
+  padding: 18px 26px;
 }
 
-.ts-speed-block {
+/* Top Gear + Battery Header inside Vehicle Card */
+.ts-card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  z-index: 6;
+  height: 36px;
+  flex-shrink: 0;
+}
+.ts-gears {
+  display: flex;
+  gap: 11px;
+  font-size: 23px;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  color: #515660;
+}
+.ts-gears button {
+  border: none;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  padding: 2px 3px;
+  cursor: pointer;
+}
+.ts-gears .gear-active {
+  color: #ffffff;
+  font-weight: 700;
+}
+
+.ts-batt {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: #e4e7ee;
+  font-size: 21px;
+  font-weight: 600;
+}
+.ts-batt-icon {
+  width: 44px;
+  height: 20px;
+  border: 2px solid #7d838f;
+  border-radius: 4px;
+  padding: 2px;
+  position: relative;
+  background: #0b0d11;
+}
+.ts-batt-icon::after {
+  content: "";
+  position: absolute;
+  right: -6px;
+  top: 4px;
+  width: 3px;
+  height: 8px;
+  background: #7d838f;
+  border-radius: 0 2px 2px 0;
+}
+.ts-batt-fill {
+  width: 68%;
+  height: 100%;
+  background: #e4e7ee;
+  border-radius: 1px;
+}
+.ts-batt-fill.charging {
+  background: #22c55e;
+  box-shadow: 0 0 10px rgba(34, 197, 94, 0.7);
+}
+
+/* Speed Overlay (visible when in Driving mode) */
+.ts-drive-hud {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 8px;
+  z-index: 6;
+}
+.ts-speed-inline {
   display: flex;
   align-items: baseline;
-  gap: 12px;
-  z-index: 2;
+  gap: 10px;
 }
 .ts-speed-num {
-  font-size: 86px;
-  font-weight: 700;
-  line-height: 0.95;
+  font-size: 74px;
+  font-weight: 300;
+  line-height: 0.92;
   letter-spacing: -0.04em;
+  color: #ffffff;
 }
 .ts-speed-unit {
-  font-size: 20px;
+  font-size: 16px;
   font-weight: 600;
-  color: var(--ts-muted);
+  color: #7d8594;
+  letter-spacing: 0.08em;
 }
-.ts-ap-badge {
-  margin-left: auto;
+.ts-ap-wheel {
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  padding: 6px 14px;
-  border-radius: 999px;
-  border: 2px solid var(--ts-accent);
-  color: var(--ts-accent);
+  color: #3b82f6;
   font-size: 15px;
-  font-weight: 700;
+  font-weight: 600;
+}
+.ts-ap-dot {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  border: 2.5px solid #3b82f6;
+  background: rgba(59, 130, 246, 0.14);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
 }
 
+/* 3D Photorealistic Studio Vehicle Stage + Authentic Tesla Callout Leader Lines */
 .ts-car-stage {
   flex: 1;
+  min-height: 0;
+  position: relative;
   display: flex;
   align-items: center;
   justify-content: center;
-  min-height: 0;
-  position: relative;
+  overflow: hidden;
+  margin: 4px -24px;
 }
-.ts-car-svg {
-  width: 100%;
-  max-width: 420px;
-  max-height: 480px;
-  height: auto;
-}
-.ts-body.layout-vertical .ts-car-svg {
-  max-width: 300px;
-  max-height: 300px;
+.ts-body.layout-vertical .ts-car-stage {
+  margin: 0;
+  flex: 1.15;
 }
 
-/* Live Mini Media Player inside Left Strip */
-.ts-mini-player {
-  background: var(--ts-card);
-  border: 1px solid var(--ts-border);
-  border-radius: 16px;
-  padding: 16px 18px;
+.ts-car-photo {
+  width: 106%;
+  max-width: 780px;
+  height: auto;
+  max-height: 100%;
+  object-fit: contain;
+  display: block;
+  user-select: none;
+  pointer-events: none;
+  -webkit-mask-image: radial-gradient(ellipse 84% 78% at 50% 50%, #000 56%, transparent 98%);
+  mask-image: radial-gradient(ellipse 84% 78% at 50% 50%, #000 56%, transparent 98%);
+  filter: contrast(1.06) saturate(1.06);
+  transition: transform 240ms ease;
+}
+.ts-body.layout-vertical .ts-car-photo {
+  width: 100%;
+  max-width: 580px;
+}
+
+/* Minimalist Floating Callouts (Lock, Open Frunk, Open Trunk, Charge Bolt) */
+.ts-callout {
+  position: absolute;
+  z-index: 5;
   display: flex;
   flex-direction: column;
-  gap: 12px;
-  z-index: 2;
+  align-items: center;
+  border: none;
+  background: transparent;
+  color: #e6ebf2;
+  cursor: pointer;
+  padding: 4px 8px;
+  text-align: left;
+  transition: color 140ms, transform 140ms;
+}
+.ts-callout:hover {
+  color: #ffffff;
+  transform: translateY(-2px);
+}
+.ts-callout.active {
+  color: #38bdf8;
+}
+.ts-callout.active-warn {
+  color: #fbbf24;
+}
+.ts-callout-sm {
+  font-size: 16px;
+  font-weight: 400;
+  color: #8c939f;
+  line-height: 1.15;
+}
+.ts-callout-lg {
+  font-size: 21px;
+  font-weight: 600;
+  line-height: 1.2;
+}
+.ts-callout-line {
+  width: 1.5px;
+  background: linear-gradient(to bottom, var(--ts-hairline), rgba(255, 255, 255, 0.05));
+  margin-top: 8px;
+}
+
+.ts-co-lock {
+  top: 12%;
+  left: 48%;
+  transform: translateX(-50%);
+}
+.ts-co-lock:hover {
+  transform: translateX(-50%) translateY(-2px);
+}
+.ts-co-lock .ts-callout-line { height: 108px; }
+
+.ts-co-frunk {
+  top: 30%;
+  left: 9%;
+  align-items: flex-start;
+}
+.ts-co-frunk .ts-callout-line { height: 56px; margin-left: 16px; }
+
+.ts-co-trunk {
+  top: 22%;
+  right: 9%;
+  align-items: flex-start;
+}
+.ts-co-trunk .ts-callout-line { height: 90px; margin-left: 14px; }
+
+.ts-co-charge {
+  top: 46%;
+  right: 4%;
+  padding: 6px;
+  color: #b7becb;
+}
+.ts-co-charge.active {
+  color: #22c55e;
+  filter: drop-shadow(0 0 8px rgba(34, 197, 94, 0.8));
+}
+
+.ts-car-model-chip {
+  position: absolute;
+  bottom: 10px;
+  left: 24px;
+  z-index: 4;
+  font-family: var(--mono);
+  font-size: 13px;
+  letter-spacing: 0.08em;
+  color: rgba(255, 255, 255, 0.42);
+  pointer-events: none;
+}
+
+/* ============================================================================
+   FLOATING TESLA OS v12/v13 GLASS MINI MEDIA PLAYER (Matches reference!)
+   ============================================================================ */
+.ts-mini-player {
+  background: rgba(24, 26, 31, 0.94);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 16px;
+  padding: 18px 20px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  z-index: 6;
   min-width: 0;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.65);
 }
 .ts-body.layout-vertical .ts-mini-player {
-  width: 420px;
+  width: 440px;
   flex-shrink: 0;
+  align-self: center;
 }
 .ts-mp-top {
   display: flex;
   align-items: center;
-  gap: 14px;
+  gap: 16px;
   min-width: 0;
 }
 .ts-mp-art {
-  width: 60px;
-  height: 60px;
-  border-radius: 10px;
-  background: linear-gradient(135deg, #e31937, #0ea5e9);
-  object-fit: cover;
+  width: 72px;
+  height: 72px;
+  border-radius: 9px;
+  background: linear-gradient(135deg, #272c36, #14171d);
+  border: 1px solid rgba(255, 255, 255, 0.1);
   flex-shrink: 0;
   display: flex;
   align-items: center;
   justify-content: center;
   font-family: var(--mono);
-  font-size: 16px;
+  font-size: 13px;
   font-weight: 800;
-  color: #fff;
+  color: #e6edf7;
   overflow: hidden;
 }
 .ts-mp-art img {
@@ -665,50 +800,95 @@ html, body {
   flex: 1;
 }
 .ts-mp-title {
-  font-size: 20px;
-  font-weight: 700;
+  font-size: 21px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: #ffffff;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
-.ts-mp-artist {
-  font-size: 16px;
-  color: var(--ts-muted);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  margin-top: 2px;
-}
-.ts-mp-controls {
+.ts-mp-artist-row {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 10px;
+  gap: 8px;
+  margin-top: 4px;
 }
-.ts-mp-btn {
-  flex: 1;
-  height: 48px;
-  border-radius: 10px;
-  border: 1px solid var(--ts-border);
-  background: var(--ts-bg);
-  color: var(--ts-text);
-  font-size: 20px;
-  font-weight: 700;
-  cursor: pointer;
+.ts-mp-eq {
+  display: inline-flex;
+  align-items: flex-end;
+  gap: 2px;
+  height: 13px;
+  flex-shrink: 0;
 }
-.ts-mp-btn:hover {
-  border-color: var(--cyan);
-  color: var(--cyan);
+.ts-mp-eq span {
+  width: 2.5px;
+  background: #8e95a3;
+  border-radius: 1px;
 }
-.ts-mp-src {
-  font-family: var(--mono);
-  font-size: 13px;
-  color: var(--cyan);
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
+.ts-mp-eq.playing span {
+  background: #22d3ee;
+}
+.ts-mp-artist {
+  font-size: 16.5px;
+  color: #8e95a3;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.ts-mp-aux {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  color: #8e95a3;
+  flex-shrink: 0;
 }
 
-/* Browser Pane (exact logical viewport width/height) */
+.ts-mp-controls {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  align-items: center;
+  padding-top: 10px;
+  border-top: 1px solid rgba(255, 255, 255, 0.07);
+}
+.ts-mp-icon-btn {
+  height: 44px;
+  border: none;
+  border-radius: 9px;
+  background: transparent;
+  color: #d7dce6;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: background 120ms, color 120ms;
+}
+.ts-mp-icon-btn:hover {
+  background: rgba(255, 255, 255, 0.08);
+  color: #ffffff;
+}
+.ts-mp-icon-btn.liked {
+  color: #e31937;
+}
+.ts-mp-dots {
+  display: flex;
+  justify-content: center;
+  gap: 7px;
+  margin-top: -6px;
+}
+.ts-mp-dots span {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.25);
+}
+.ts-mp-dots span:first-child {
+  background: #ffffff;
+}
+
+/* ============================================================================
+   RIGHT BROWSER PANE + SLEEK TESLA OS TOP STATUS & BROWSER BAR
+   ============================================================================ */
 .ts-browser-pane {
   display: flex;
   flex-direction: column;
@@ -718,26 +898,66 @@ html, body {
   position: relative;
 }
 
-.ts-browser-bar {
-  height: 66px;
+.ts-right-top {
+  height: 46px;
   flex-shrink: 0;
   display: flex;
   align-items: center;
-  gap: 12px;
-  padding: 0 18px;
+  justify-content: space-between;
+  padding: 0 22px;
+  background: var(--ts-bg);
+  color: var(--ts-muted);
+  font-size: 16.5px;
+  font-weight: 500;
+}
+.ts-rt-left, .ts-rt-right {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+.ts-airbag-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-family: var(--mono);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: #fbbf24;
+  border: 1px solid rgba(251, 191, 36, 0.35);
+  background: rgba(251, 191, 36, 0.08);
+  padding: 3px 8px;
+  border-radius: 5px;
+}
+.ts-sb-pill {
+  font-size: 13.5px;
+  font-weight: 700;
+  color: #e2e8f0;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  padding: 3px 11px;
+  border-radius: 999px;
+}
+
+.ts-browser-bar {
+  height: 58px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 16px;
   background: var(--ts-chrome);
+  border-top: 1px solid var(--ts-border);
   border-bottom: 1px solid var(--ts-border);
 }
 
 .ts-nav-btn {
-  width: 46px;
-  height: 44px;
+  width: 42px;
+  height: 40px;
   border-radius: 10px;
   border: 1px solid var(--ts-border);
-  background: var(--ts-card);
+  background: rgba(255, 255, 255, 0.04);
   color: var(--ts-text);
-  font-size: 21px;
-  font-weight: 700;
   cursor: pointer;
   display: inline-flex;
   align-items: center;
@@ -745,11 +965,10 @@ html, body {
   flex-shrink: 0;
 }
 .ts-nav-btn:hover {
-  border-color: var(--cyan);
-  color: var(--cyan);
+  background: rgba(255, 255, 255, 0.1);
 }
 .ts-nav-btn:disabled {
-  opacity: 0.38;
+  opacity: 0.34;
   cursor: default;
 }
 
@@ -758,19 +977,20 @@ html, body {
   min-width: 0;
   display: flex;
   align-items: center;
-  gap: 8px;
-  height: 46px;
+  gap: 9px;
+  height: 42px;
   padding: 0 14px;
-  border-radius: 12px;
+  border-radius: 11px;
   border: 1px solid var(--ts-border);
   background: var(--ts-input);
 }
 .ts-addr-form:focus-within {
-  border-color: var(--cyan);
+  border-color: rgba(255, 255, 255, 0.38);
 }
 .ts-lock {
-  font-size: 17px;
   color: #34d399;
+  display: inline-flex;
+  align-items: center;
   flex-shrink: 0;
 }
 .ts-addr-input {
@@ -780,31 +1000,31 @@ html, body {
   background: transparent;
   color: var(--ts-text);
   font-family: var(--mono);
-  font-size: 19px;
+  font-size: 18px;
   outline: none;
 }
 .ts-go-btn {
-  height: 34px;
+  height: 30px;
   padding: 0 14px;
-  border-radius: 8px;
+  border-radius: 7px;
   border: none;
-  background: var(--red);
+  background: #e31937;
   color: #fff;
   font-family: var(--mono);
-  font-size: 15px;
+  font-size: 14px;
   font-weight: 700;
   cursor: pointer;
   flex-shrink: 0;
 }
 .ts-vp-badge {
   font-family: var(--mono);
-  font-size: 14px;
-  font-weight: 700;
-  padding: 6px 10px;
+  font-size: 13.5px;
+  font-weight: 600;
+  padding: 5px 10px;
   border-radius: 8px;
-  background: rgba(34, 211, 238, 0.12);
-  color: var(--cyan);
-  border: 1px solid rgba(34, 211, 238, 0.35);
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--ts-muted);
+  border: 1px solid var(--ts-border);
   white-space: nowrap;
   flex-shrink: 0;
 }
@@ -846,67 +1066,103 @@ html, body {
   opacity: 1;
 }
 
-/* Tesla Bottom Dock */
+/* ============================================================================
+   AUTHENTIC TESLA OS v12/v13 BOTTOM DOCK (Matches reference screenshot!)
+   ============================================================================ */
 .ts-dock {
   height: 76px;
   flex-shrink: 0;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 0 34px;
+  padding: 0 42px;
   background: var(--ts-dock);
   border-top: 1px solid var(--ts-border);
-  font-size: 20px;
-  font-weight: 700;
-  color: var(--ts-muted);
+  color: var(--ts-text);
 }
+.ts-dock-car-btn {
+  border: none;
+  background: transparent;
+  color: var(--ts-muted);
+  cursor: pointer;
+  padding: 8px;
+  border-radius: 10px;
+  display: inline-flex;
+  align-items: center;
+}
+.ts-dock-car-btn:hover { color: var(--ts-text); background: rgba(255,255,255,0.06); }
+
+.ts-dock-stepper {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+}
+.ts-step-arrow {
+  border: none;
+  background: transparent;
+  color: var(--ts-muted);
+  cursor: pointer;
+  padding: 6px;
+  border-radius: 8px;
+  display: inline-flex;
+  align-items: center;
+}
+.ts-step-arrow:hover { color: var(--ts-text); background: rgba(255,255,255,0.06); }
+.ts-temp-num {
+  font-size: 34px;
+  font-weight: 300;
+  letter-spacing: -0.03em;
+  min-width: 44px;
+  text-align: center;
+}
+
 .ts-dock-apps {
   display: flex;
   align-items: center;
-  gap: 24px;
+  gap: 30px;
 }
-.ts-dock-icon {
-  width: 50px;
-  height: 50px;
-  border-radius: 12px;
-  background: var(--ts-card);
-  border: 1px solid var(--ts-border);
+.ts-app-icon {
+  width: 46px;
+  height: 46px;
+  border-radius: 11px;
+  border: none;
+  padding: 0;
+  background: transparent;
+  cursor: pointer;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  font-family: var(--mono);
-  font-size: 16px;
-  font-weight: 800;
-  color: var(--ts-muted);
   position: relative;
+  transition: transform 130ms ease;
 }
-.ts-dock-icon.active {
-  border-color: var(--cyan);
-  color: var(--cyan);
-  box-shadow: 0 0 14px rgba(34, 211, 238, 0.28);
+.ts-app-icon:hover {
+  transform: scale(1.08);
 }
-.ts-dock-icon.active::after {
+.ts-app-icon.active::after {
   content: "";
   position: absolute;
-  bottom: -8px;
+  bottom: -9px;
   width: 18px;
-  height: 4px;
+  height: 3px;
   border-radius: 999px;
-  background: var(--cyan);
+  background: #ffffff;
 }
-.ts-dock-climate {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  font-size: 24px;
-  color: var(--ts-text);
+.tesla-screen[data-theme="light"] .ts-app-icon.active::after {
+  background: #11151d;
 }
+
 .ts-dock-vol {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 16px;
+}
+.ts-vol-icon-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--ts-text);
   font-family: var(--mono);
-  font-size: 18px;
+  font-size: 14px;
 }
 
 /* ---------------- RIGHT DARK-CYBER CONTROL RAIL ---------------- */
@@ -1092,6 +1348,9 @@ html, body {
   background: var(--bg-elev);
   flex-shrink: 0;
 }
+.tab-bar.tab-bar-5 {
+  grid-template-columns: repeat(5, 1fr);
+}
 .tab-btn {
   height: 32px;
   border: none;
@@ -1223,7 +1482,8 @@ html, body {
 }
 .ins-btn {
   flex: 1;
-  height: 26px;
+  min-height: 28px;
+  padding: 4px 8px;
   border-radius: 6px;
   border: 1px solid var(--border-bright);
   background: var(--bg-code);
@@ -1231,6 +1491,7 @@ html, body {
   font-family: var(--mono);
   font-size: 10.5px;
   font-weight: 700;
+  line-height: 1.25;
   cursor: pointer;
 }
 .ins-btn:hover { border-color: var(--cyan); color: var(--cyan); }

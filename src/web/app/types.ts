@@ -5,11 +5,12 @@ import type {
   ProfileId,
   ThemeMode,
 } from '../../worker/profiles';
+import type { DetectedVehicle, VehicleSignals } from '../../worker/detect';
 import type { InspectResponsePayload } from '../../worker/inspect';
 
 export type TransportMode = 'proxy' | 'direct';
 export type ComparePreset = 'driving-parked' | 'day-night' | 'mcu2-mcu3';
-export type InspectorTab = 'score' | 'headers' | 'ua' | 'console';
+export type InspectorTab = 'score' | 'detect' | 'headers' | 'ua' | 'console';
 
 export interface CustomHeaderRow {
   key: string;
@@ -87,6 +88,7 @@ export interface BridgeTelemetry {
     riskyCodecs: string[];
   };
   uaVerified: string;
+  fingerprint?: VehicleSignals;
 }
 
 export interface ConsoleEntry {
@@ -147,4 +149,14 @@ export interface AppState {
   consoleEntries: ConsoleEntry[];
   consoleFilter: 'all' | 'warn' | 'error';
   lastScalePct: number;
+  hostDetection: DetectedVehicle;
+  emulatedDetection: DetectedVehicle;
+  carUi: {
+    locked: boolean;
+    frunkOpen: boolean;
+    trunkOpen: boolean;
+    charging: boolean;
+    cabinTemp: number;
+    likedTrack: boolean;
+  };
 }

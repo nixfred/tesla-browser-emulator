@@ -37,6 +37,10 @@
       </div>
 
       <div class="topbar-right">
+        <button type="button" class="act-btn detect-btn" id="detectCarBtn" title="Auto-detect which Tesla vehicle &amp; MCU you are in">
+          <span class="detect-dot"></span>
+          <span id="detectCarLabel">Car ID</span>
+        </button>
         <button type="button" class="act-btn" id="compareBtn" title="Side-by-Side Synchronized Compare Mode">Compare</button>
 
         <div class="popover-anchor">
@@ -139,11 +143,12 @@
 
         <!-- 3. Tabbed In-Place Scrollable Inspector (ONLY scroller on page) -->
         <div class="rail-card inspector-card">
-          <div class="tab-bar" role="tablist">
+          <div class="tab-bar tab-bar-5" role="tablist">
             <button type="button" class="tab-btn active" data-tab="score" role="tab" aria-selected="true">Score</button>
+            <button type="button" class="tab-btn" data-tab="detect" role="tab" aria-selected="false">Car ID</button>
             <button type="button" class="tab-btn" data-tab="headers" role="tab" aria-selected="false">Headers</button>
-            <button type="button" class="tab-btn" data-tab="ua" role="tab" aria-selected="false">UA / Hdr</button>
-            <button type="button" class="tab-btn" data-tab="console" role="tab" aria-selected="false">Console <span class="tab-count" id="consoleCount">0</span></button>
+            <button type="button" class="tab-btn" data-tab="ua" role="tab" aria-selected="false">UA</button>
+            <button type="button" class="tab-btn" data-tab="console" role="tab" aria-selected="false">Log <span class="tab-count" id="consoleCount">0</span></button>
           </div>
           <div class="inspector-body" id="inspectorBody">
             <!-- Populated dynamically by src/web/app/inspector.ts -->

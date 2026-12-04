@@ -1,4 +1,4 @@
-import { mkdirSync, copyFileSync, existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { mkdirSync, copyFileSync, existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 const ROOT = process.cwd();
@@ -7,6 +7,7 @@ const DIST = join(ROOT, 'dist');
 async function build(): Promise<void> {
   mkdirSync(DIST, { recursive: true });
   mkdirSync(join(DIST, 'styles'), { recursive: true });
+  mkdirSync(join(DIST, 'assets/cars'), { recursive: true });
 
   // 1. Bundle Tesla Bridge Shim into src/worker/shim-bundle.ts (only rewrite when changed to avoid wrangler dev loops)
   const shimBuild = await Bun.build({
@@ -63,6 +64,17 @@ async function build(): Promise<void> {
     const dstAbs = join(ROOT, dstRel);
     if (existsSync(srcAbs)) {
       copyFileSync(srcAbs, dstAbs);
+    }
+  }
+
+  // 4. Copy studio car render assets
+  const carsSrcDir = join(ROOT, 'src/web/assets/cars');
+  const carsDstDir = join(DIST, 'assets/cars');
+  if (existsSync(carsSrcDir)) {
+    for (const file of readdirSync(carsSrcDir)) {
+      if (/\.(webp|png|jpg|svg)$/i.test(file)) {
+        copyFileSync(join(carsSrcDir, file), join(carsDstDir, file));
+      }
     }
   }
 

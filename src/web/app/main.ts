@@ -1,3 +1,4 @@
+import { detectTeslaVehicle, type DetectedVehicle, type VehicleSignals } from '../../worker/detect';
 import {
   getFirmwarePreset,
   getProfile,
@@ -43,14 +44,95 @@ function recordRecentHistory(url: string): void {
   }
 }
 
+function probeHostGpuRenderer(): string | null {
+  try {
+    const canvas = document.createElement('canvas');
+    const gl = canvas.getContext('webgl') || canvas.getContext('experimental-webgl');
+    if (!gl) return null;
+    const ext = (gl as WebGLRenderingContext).getExtension('WEBGL_debug_renderer_info');
+    if (!ext) return null;
+    return String((gl as WebGLRenderingContext).getParameter(ext.UNMASKED_RENDERER_WEBGL) || '');
+  } catch {
+    return null;
+  }
+}
+
+function collectHostSignals(): VehicleSignals {
+  const nav = navigator as Navigator & {
+    deviceMemory?: number;
+    userAgentData?: { brands?: Array<{ brand: string; version: string }> };
+  };
+  const ch = nav.userAgentData?.brands
+    ? nav.userAgentData.brands.map((b) => `"${b.brand}";v="${b.version}"`).join(', ')
+    : null;
+  return {
+    userAgent: navigator.userAgent || '',
+    secChUa: ch,
+    screenWidth: window.screen?.width || 0,
+    screenHeight: window.screen?.height || 0,
+    viewportWidth: window.innerWidth || 0,
+    viewportHeight: window.innerHeight || 0,
+    devicePixelRatio: window.devicePixelRatio || 1,
+    hardwareConcurrency: navigator.hardwareConcurrency || 0,
+    deviceMemory: nav.deviceMemory || 0,
+    gpuRenderer: probeHostGpuRenderer(),
+    maxTouchPoints: navigator.maxTouchPoints || 0,
+  };
+}
+
+function computeEmulatedDetection(
+  profileId: ProfileId,
+  fwId: FirmwareId,
+  mode: DriveMode,
+  customUa: string,
+  customVp: { width: number; height: number } | null
+): DetectedVehicle {
+  const profile = getProfile(profileId);
+  const fw = getFirmwarePreset(fwId);
+  const vp = getViewportForProfile(profile, mode, customVp);
+  const isQt = fwId === 'qtcarbrowser';
+  return detectTeslaVehicle({
+    userAgent: fwId === 'custom' && customUa ? customUa : fw.userAgent,
+    secChUa: fw.secChUa,
+    screenWidth: profile.panel.width,
+    screenHeight: profile.panel.height,
+    viewportWidth: vp.width,
+    viewportHeight: vp.height,
+    hardwareConcurrency: isQt ? 4 : profile.cores,
+    deviceMemory: isQt ? 2 : profile.memoryGb,
+    gpuRenderer: isQt ? 'NVIDIA Tegra 3' : profile.gpuRenderer,
+    maxTouchPoints: 10,
+  });
+}
+
 function createInitialState(): AppState {
   const params = new URLSearchParams(location.search);
-  const profile = getProfile(params.get('profile'));
+  const hostDetection = detectTeslaVehicle(collectHostSignals());
+  const hasExplicitProfile = Boolean(params.get('profile'));
+  const hasExplicitMode = Boolean(params.get('mode'));
+
+  // Auto-select the visitor's real Tesla model & mode when opened inside an actual Tesla!
+  const initialProfileId = hasExplicitProfile
+    ? params.get('profile')
+    : hostDetection.isTesla
+      ? hostDetection.profileId
+      : 'm3-mcu2';
+
+  const profile = getProfile(initialProfileId);
   const profile2 = getProfile(params.get('profile2') || 'm3-mcu3');
-  const mode: DriveMode = params.get('mode') === 'parked' ? 'parked' : 'driving';
+  const mode: DriveMode = hasExplicitMode
+    ? params.get('mode') === 'parked'
+      ? 'parked'
+      : 'driving'
+    : hostDetection.isTesla
+      ? hostDetection.detectedMode
+      : 'driving';
   const theme: ThemeMode = params.get('theme') === 'light' ? 'light' : 'dark';
   const transport: TransportMode = params.get('proxy') === '0' ? 'direct' : 'proxy';
-  const fwId: FirmwareId = getFirmwarePreset(params.get('fw') || profile.defaultFirmware).id;
+  const defaultFw = hostDetection.isTesla && !hasExplicitProfile
+    ? hostDetection.recommendedFirmware
+    : profile.defaultFirmware;
+  const fwId: FirmwareId = getFirmwarePreset(params.get('fw') || defaultFw).id;
   const compare = params.get('compare') === '1' || params.get('compare') === 'true';
   const cmpPresetParam = params.get('comparePreset');
   const comparePreset: ComparePreset =
@@ -59,6 +141,7 @@ function createInitialState(): AppState {
       : 'driving-parked';
   const rawUrl = params.get('url') || '';
   const url = normalizeInputUrl(rawUrl);
+  const customUa = params.get('ua') || '';
 
   return {
     url,
@@ -67,7 +150,7 @@ function createInitialState(): AppState {
     theme,
     transport,
     fwId,
-    customUa: params.get('ua') || '',
+    customUa,
     customHeaders: [],
     customViewport: null,
     compare,
@@ -99,6 +182,16 @@ function createInitialState(): AppState {
     consoleEntries: [],
     consoleFilter: 'all',
     lastScalePct: 100,
+    hostDetection,
+    emulatedDetection: computeEmulatedDetection(profile.id, fwId, mode, customUa, null),
+    carUi: {
+      locked: true,
+      frunkOpen: false,
+      trunkOpen: false,
+      charging: false,
+      cabinTemp: 69,
+      likedTrack: false,
+    },
   };
 }
 
@@ -289,6 +382,21 @@ function bootstrap(): void {
     }
 
     stageTelemetryEl.textContent = `Viewport: ${vp.width}×${vp.height} (Scale ${state.lastScalePct}%) | UA: ${fw.shortLabel} | ${statusPart}`;
+
+    // Update Car Detection pill in top bar + live emulated detection
+    state.emulatedDetection = state.telemetry?.fingerprint
+      ? detectTeslaVehicle(state.telemetry.fingerprint)
+      : computeEmulatedDetection(state.profileId, state.fwId, state.mode, state.customUa, state.customViewport);
+
+    const detectBtn = document.getElementById('detectCarBtn');
+    const detectLbl = document.getElementById('detectCarLabel');
+    if (detectBtn && detectLbl) {
+      detectBtn.classList.toggle('is-tesla', state.hostDetection.isTesla);
+      detectLbl.textContent = state.hostDetection.isTesla
+        ? `In ${getProfile(state.hostDetection.profileId).shortName}`
+        : `Car ID: ${profile.mcuTier}`;
+    }
+
     renderWheelStatus(state.media);
     syncBrowserUrl(state);
   }
@@ -352,6 +460,39 @@ function bootstrap(): void {
         renderAllMeta();
       }
     },
+    onModeToggle: (nextMode) => {
+      if (state.mode === nextMode) return;
+      state.mode = nextMode;
+      stage.render(state, false);
+      renderAllMeta();
+      inspector.render(state);
+    },
+    onCarControl: (ctrl) => {
+      if (ctrl === 'lock') {
+        state.carUi.locked = !state.carUi.locked;
+        showToast(state.carUi.locked ? 'Vehicle Locked' : 'Vehicle Unlocked');
+      } else if (ctrl === 'frunk') {
+        state.carUi.frunkOpen = !state.carUi.frunkOpen;
+        showToast(state.carUi.frunkOpen ? 'Frunk Opened' : 'Frunk Closed');
+      } else if (ctrl === 'trunk') {
+        state.carUi.trunkOpen = !state.carUi.trunkOpen;
+        showToast(state.carUi.trunkOpen ? 'Trunk Opened' : 'Trunk Closed');
+      } else if (ctrl === 'charge') {
+        state.carUi.charging = !state.carUi.charging;
+        showToast(state.carUi.charging ? 'Charge Port Open (Charging)' : 'Charge Port Closed');
+      } else if (ctrl === 'tempUp') {
+        state.carUi.cabinTemp = Math.min(82, state.carUi.cabinTemp + 1);
+      } else if (ctrl === 'tempDown') {
+        state.carUi.cabinTemp = Math.max(60, state.carUi.cabinTemp - 1);
+      } else if (ctrl === 'like') {
+        state.carUi.likedTrack = !state.carUi.likedTrack;
+      } else if (ctrl === 'openDetect') {
+        state.activeTab = 'detect';
+        inspector.render(state);
+        return;
+      }
+      stage.updateCarUi(state);
+    },
   });
 
   const inspector = new InspectorController(inspectorBody, {
@@ -361,6 +502,26 @@ function bootstrap(): void {
     },
     onRunDiffInspect: () => {
       void runInspect(true);
+    },
+    onRedetectCar: () => {
+      state.hostDetection = detectTeslaVehicle(collectHostSignals());
+      renderAllMeta();
+      inspector.render(state);
+      showToast(
+        state.hostDetection.isTesla
+          ? `Detected ${state.hostDetection.vehicleLabel} (${state.hostDetection.confidence}%)`
+          : `Host: ${state.hostDetection.hostSummary} (Not inside a Tesla)`
+      );
+    },
+    onSyncToDetectedCar: () => {
+      if (!state.hostDetection.isTesla) return;
+      state.profileId = state.hostDetection.profileId;
+      state.fwId = state.hostDetection.recommendedFirmware;
+      state.mode = state.hostDetection.detectedMode;
+      stage.render(state, true);
+      renderAllMeta();
+      inspector.render(state);
+      showToast(`Matched your ${getProfile(state.profileId).shortName}`);
     },
     onApplyUaConfig: (fwId, customUa, customHeaders, customViewport) => {
       state.fwId = fwId;
@@ -493,9 +654,15 @@ function bootstrap(): void {
     });
   });
 
-  // Grade pill jumps straight to Scorecard tab
+  // Grade pill jumps straight to Scorecard tab; Car ID pill jumps to Detect tab
   document.getElementById('gradePill')?.addEventListener('click', () => {
     state.activeTab = 'score';
+    inspector.render(state);
+  });
+  document.getElementById('detectCarBtn')?.addEventListener('click', () => {
+    state.activeTab = 'detect';
+    state.hostDetection = detectTeslaVehicle(collectHostSignals());
+    renderAllMeta();
     inspector.render(state);
   });
 
@@ -634,7 +801,7 @@ function bootstrap(): void {
             handlers: Array.isArray(msg.handlers) ? msg.handlers : [],
             volume: typeof msg.volume === 'number' ? msg.volume : state.media.volume,
           };
-          stage.updateMediaDisplays(state.media);
+          stage.updateMediaDisplays(state.media, state.carUi.likedTrack);
           renderWheelStatus(state.media);
           if (state.telemetry) {
             state.telemetry.media.registeredHandlers = state.media.handlers;

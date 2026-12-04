@@ -19,6 +19,11 @@ Built by **Nix** ([nixfred.com](https://nixfred.com) / [@nixfred](https://x.com/
   - Spoofs authentic Tesla `User-Agent` and `Sec-CH-UA` headers (2026 MCU2/MCU3, 2024 Holiday, legacy `QtCarBrowser`, or Custom UA + safe headers).
   - Works across **Chrome, Brave, and Firefox** with zero browser extensions.
   - One-click **Proxy | Direct** toggle for local dev servers.
+- **Multi-Signal Car & MCU Auto-Detection (`/api/detect` + `Car ID` Tab):**
+  - Automatically detects which Tesla model, MCU tier (MCU1 Tegra, MCU2 Intel Atom, MCU3 AMD Ryzen), firmware, and Driving/Parked mode you are visiting from using User-Agent, `Sec-CH-UA`, display geometry, CPU/memory hints, and WebGL GPU renderer.
+  - Spoofs the complete hardware fingerprint (`screen`, `hardwareConcurrency`, `deviceMemory`, WebGL `UNMASKED_RENDERER_WEBGL`) inside the emulated viewport and provides a 1-click copyable `detectTeslaCar()` JS snippet for developers.
+- **Authentic Tesla OS v12/v13 Studio Chrome:**
+  - Photorealistic 3D studio renders for each Tesla profile with interactive Lock/Unlock, Open Frunk, Open Trunk/Tonneau, Charge Port, cabin climate stepper, floating 6-icon MediaSession card, and full-color Tesla dock icons.
 - **Automotive Dev & UX Audits:**
   - Steering-Wheel Media Simulator (`[` Prev, `Space` Play/Pause, `]` Next, Vol -/+) wired directly to `navigator.mediaSession`.
   - 44px Touch Cursor reticle, CSS `:hover` killer (No-Hover Mode), 60px Tap-Target Overlay, Daytime Glare Wash, and MCU2 Atom 120ms lag/30fps HUD.

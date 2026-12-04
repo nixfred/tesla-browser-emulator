@@ -1,6 +1,7 @@
 import {
   DESKTOP_CHROME_UA,
   getFirmwarePreset,
+  getProfile,
   type FirmwarePreset,
 } from './profiles';
 import {
@@ -509,6 +510,8 @@ function buildShimConfigObject(
     contentBytes: number;
   }
 ) {
+  const profile = getProfile(cfg.profileId);
+  const isQt = cfg.fwId === 'qtcarbrowser';
   return {
     finalUrl,
     proxyOrigin,
@@ -522,8 +525,17 @@ function buildShimConfigObject(
     chromiumMajor: cfg.preset.chromiumMajor,
     teslaYear: cfg.preset.teslaYear,
     theme: cfg.theme,
-    profileId: cfg.profileId,
+    profileId: profile.id,
     paneId: cfg.paneId,
+    hardware: {
+      panelWidth: profile.panel.width,
+      panelHeight: profile.panel.height,
+      cores: isQt ? 4 : profile.cores,
+      memoryGb: isQt ? 2 : profile.memoryGb,
+      gpuVendor: isQt ? 'NVIDIA Corporation' : profile.gpuVendor,
+      gpuRenderer: isQt ? 'NVIDIA Tegra 3' : profile.gpuRenderer,
+      mcuTier: isQt ? 'MCU1' : profile.mcuTier,
+    },
     meta,
   };
 }

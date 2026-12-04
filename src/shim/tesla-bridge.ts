@@ -24,6 +24,15 @@
     theme: 'dark' | 'light';
     profileId: string;
     paneId: string;
+    hardware?: {
+      panelWidth: number;
+      panelHeight: number;
+      cores: number;
+      memoryGb: number;
+      gpuVendor: string;
+      gpuRenderer: string;
+      mcuTier: string;
+    };
     meta: {
       status: number;
       hops: number;
@@ -101,6 +110,46 @@
   defineNavigatorProp('platform', cfg.platform || 'Linux x86_64');
   defineNavigatorProp('maxTouchPoints', 10);
   defineNavigatorProp('vendor', cfg.vendor ?? 'Google Inc.');
+
+  // Hardware & Display Fingerprint Spoofing (so sites accurately detect the emulated Tesla model & MCU)
+  const hw = cfg.hardware || {
+    panelWidth: 1920,
+    panelHeight: 1200,
+    cores: 4,
+    memoryGb: 4,
+    gpuVendor: 'Intel Open Source Technology Center',
+    gpuRenderer: 'Mesa Intel(R) HD Graphics 505 (APL)',
+    mcuTier: 'MCU2',
+  };
+  defineNavigatorProp('hardwareConcurrency', hw.cores);
+  defineNavigatorProp('deviceMemory', hw.memoryGb);
+
+  function defineScreenProp(prop: string, value: number): void {
+    try {
+      Object.defineProperty(Screen.prototype, prop, { get: () => value, configurable: true });
+    } catch {
+      try {
+        Object.defineProperty(window.screen, prop, { get: () => value, configurable: true });
+      } catch {
+        // ignore non-configurable
+      }
+    }
+  }
+  defineScreenProp('width', hw.panelWidth);
+  defineScreenProp('height', hw.panelHeight);
+  defineScreenProp('availWidth', hw.panelWidth);
+  defineScreenProp('availHeight', hw.panelHeight);
+
+  // Spoof WebGL UNMASKED_VENDOR_WEBGL (0x9245) & UNMASKED_RENDERER_WEBGL (0x9246)
+  for (const GlCtor of [win.WebGLRenderingContext, win.WebGL2RenderingContext]) {
+    if (!GlCtor || !GlCtor.prototype || !GlCtor.prototype.getParameter) continue;
+    const origGetParam = GlCtor.prototype.getParameter;
+    GlCtor.prototype.getParameter = function (this: any, pname: number) {
+      if (pname === 0x9245) return hw.gpuVendor;
+      if (pname === 0x9246) return hw.gpuRenderer;
+      return origGetParam.call(this, pname);
+    };
+  }
 
   if (cfg.chromiumMajor) {
     const brands = [
@@ -1195,6 +1244,18 @@
           riskyCodecs,
         },
         uaVerified: navigator.userAgent,
+        fingerprint: {
+          userAgent: navigator.userAgent,
+          secChUa: cfg.chromiumMajor ? `"Chromium";v="${cfg.chromiumMajor}"${cfg.teslaYear ? `, "Tesla";v="${cfg.teslaYear}"` : ''}` : null,
+          screenWidth: window.screen.width,
+          screenHeight: window.screen.height,
+          viewportWidth: clientWidth,
+          viewportHeight: docEl.clientHeight || window.innerHeight,
+          hardwareConcurrency: navigator.hardwareConcurrency || hw.cores,
+          deviceMemory: (navigator as any).deviceMemory || hw.memoryGb,
+          gpuRenderer: hw.gpuRenderer,
+          maxTouchPoints: navigator.maxTouchPoints || 10,
+        },
       },
     });
   }

@@ -5,7 +5,6 @@ import {
   type DriveMode,
   type FirmwareId,
   type HardwareProfile,
-  type ProfileId,
   type ThemeMode,
 } from '../../worker/profiles';
 import type { AppState, CustomHeaderRow, MediaBridgeState } from './types';
@@ -28,12 +27,14 @@ export interface StageCallbacks {
   onGoHome: () => void;
   onWheelAction: (action: WheelAction) => void;
   onScaleChanged: (scalePct: number) => void;
+  onModeToggle: (mode: DriveMode) => void;
+  onCarControl: (control: 'lock' | 'frunk' | 'trunk' | 'charge' | 'tempUp' | 'tempDown' | 'like' | 'openDetect') => void;
 }
 
-const TOP_BAR_H = 54;
-const CHROME_BAR_H = 66;
+const RIGHT_TOP_H = 46;
+const CHROME_BAR_H = 58;
 const DOCK_H = 76;
-const BEZEL_PAD = 26;
+const BEZEL_PAD = 14;
 
 export function encodeCustomHeaders(rows: CustomHeaderRow[]): string {
   const obj: Record<string, string> = {};
@@ -119,7 +120,6 @@ export function getActivePanes(state: AppState): PaneDescriptor[] {
     ];
   }
 
-  // mcu2-mcu3 or custom profile2
   const p2 = getProfile(state.profile2Id);
   const fw2: FirmwareId = p2.id === 'm3-mcu3' ? 'tesla-2026-mcu3' : p2.defaultFirmware;
   return [
@@ -135,34 +135,31 @@ export function getActivePanes(state: AppState): PaneDescriptor[] {
   ];
 }
 
-function buildCarSvg(profile: HardwareProfile, isDriving: boolean): string {
-  const laneColor = isDriving ? '#3b82f6' : '#475569';
-  if (profile.chromeStyle === 'cybertruck') {
-    return `<svg class="ts-car-svg" viewBox="0 0 360 440" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-      <line x1="65" y1="30" x2="25" y2="420" stroke="${laneColor}" stroke-width="4" stroke-dasharray="16 14" opacity="0.7"/>
-      <line x1="295" y1="30" x2="335" y2="420" stroke="${laneColor}" stroke-width="4" stroke-dasharray="16 14" opacity="0.7"/>
-      <polygon points="180,62 246,112 240,348 180,370 120,348 114,112" fill="#3a424d" stroke="#8d99a8" stroke-width="3"/>
-      <polygon points="180,96 226,138 222,202 138,202 134,138" fill="#12171f" stroke="#22d3ee" stroke-width="1.5"/>
-      <polygon points="140,214 220,214 216,326 144,326" fill="#232931" stroke="#64748b" stroke-width="1.5"/>
-      <line x1="126" y1="108" x2="234" y2="108" stroke="#e6edf7" stroke-width="4"/>
-      <line x1="130" y1="348" x2="230" y2="348" stroke="#e31937" stroke-width="5"/>
-      <text x="180" y="278" text-anchor="middle" fill="#9aa7bc" font-family="monospace" font-size="14" font-weight="700">${profile.carLabel}</text>
-    </svg>`;
-  }
-
-  return `<svg class="ts-car-svg" viewBox="0 0 360 440" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-    <path d="M 78 24 L 22 420" stroke="${laneColor}" stroke-width="4" stroke-dasharray="18 14" opacity="0.75"/>
-    <path d="M 282 24 L 338 420" stroke="${laneColor}" stroke-width="4" stroke-dasharray="18 14" opacity="0.75"/>
-    <ellipse cx="180" cy="222" rx="74" ry="154" fill="rgba(59,130,246,0.08)"/>
-    <rect x="114" y="68" width="132" height="296" rx="54" fill="#2d394c" stroke="#687c9b" stroke-width="3"/>
-    <path d="M132 138 Q180 112 228 138 L220 202 Q180 192 140 202 Z" fill="#101620" stroke="#3b82f6" stroke-width="1.5"/>
-    <path d="M140 212 Q180 205 220 212 L214 298 Q180 314 146 298 Z" fill="#182130" stroke="#475569" stroke-width="1.5"/>
-    <rect x="128" y="80" width="28" height="7" rx="3" fill="#e6edf7" opacity="0.9"/>
-    <rect x="204" y="80" width="28" height="7" rx="3" fill="#e6edf7" opacity="0.9"/>
-    <rect x="132" y="346" width="32" height="6" rx="3" fill="#e31937"/>
-    <rect x="196" y="346" width="32" height="6" rx="3" fill="#e31937"/>
-    <text x="180" y="264" text-anchor="middle" fill="#9aa7bc" font-family="monospace" font-size="15" font-weight="700">${profile.carLabel}</text>
-  </svg>`;
+function buildDockAppsHtml(): string {
+  const dayNum = new Date().getDate();
+  return `
+    <button type="button" class="ts-app-icon" data-dock-url="https://abetterrouteplanner.com" title="Navigation (ABRP)">
+      <svg width="42" height="42" viewBox="0 0 44 44"><rect width="44" height="44" rx="10" fill="#2c313b"/><path d="M22 9L33 34L22 28L11 34Z" fill="#e6edf7"/><path d="M22 9L33 34L22 28Z" fill="#ef4444"/></svg>
+    </button>
+    <button type="button" class="ts-app-icon" data-dock-act="openDetect" title="Car Detection &amp; Vehicle Fingerprint">
+      <svg width="42" height="42" viewBox="0 0 44 44"><rect width="44" height="44" rx="10" fill="#16a34a"/><path d="M16.5 13c1.2 0 2.1.9 2.4 2.1l.6 2.8c.2.9-.2 1.9-1 2.4l-1.3.9c1.3 2.5 3.3 4.5 5.8 5.8l.9-1.3c.5-.8 1.5-1.2 2.4-1l2.8.6c1.2.3 2.1 1.2 2.1 2.4v2.3c0 1.4-1.2 2.5-2.6 2.4-9-.6-16.2-7.8-16.8-16.8-.1-1.4 1-2.6 2.4-2.6h2.3z" fill="#ffffff"/></svg>
+    </button>
+    <button type="button" class="ts-app-icon" data-dock-url="https://www.weather.gov" title="Calendar &amp; Weather">
+      <svg width="42" height="42" viewBox="0 0 44 44"><rect width="44" height="44" rx="10" fill="#f8fafc"/><path d="M0 10a10 10 0 0 1 10-10h24a10 10 0 0 1 10 10v4H0z" fill="#dc2626"/><text x="22" y="33" text-anchor="middle" fill="#111827" font-family="Inter,sans-serif" font-size="19" font-weight="800">${dayNum}</text></svg>
+    </button>
+    <button type="button" class="ts-app-icon active" data-dock-act="home" title="Tesla Browser (Active)">
+      <svg width="42" height="42" viewBox="0 0 44 44"><rect width="44" height="44" rx="10" fill="#2563eb"/><circle cx="22" cy="22" r="11" fill="none" stroke="#ffffff" stroke-width="2.4"/><ellipse cx="22" cy="22" rx="5.2" ry="11" fill="none" stroke="#ffffff" stroke-width="2"/><line x1="11" y1="22" x2="33" y2="22" stroke="#ffffff" stroke-width="2"/></svg>
+    </button>
+    <button type="button" class="ts-app-icon" data-dock-url="https://radio.nixfred.com" title="NIX/FM Tesla Radio">
+      <svg width="42" height="42" viewBox="0 0 44 44"><rect width="44" height="44" rx="10" fill="#10b981"/><path d="M13 18.5c5.8-2.2 12.6-1.8 18 .9M14.5 23.8c4.8-1.6 10.4-1.3 15 .8M16.5 29c3.7-1.1 8-0.9 11.5.7" fill="none" stroke="#04150e" stroke-width="3" stroke-linecap="round"/></svg>
+    </button>
+    <button type="button" class="ts-app-icon" data-dock-url="https://www.youtube.com" title="Theater / YouTube">
+      <svg width="42" height="42" viewBox="0 0 44 44"><rect width="44" height="44" rx="10" fill="#232730"/><path d="M17 14l14 8-14 8z" fill="#f97316"/><circle cx="30" cy="14" r="3" fill="#38bdf8"/></svg>
+    </button>
+    <button type="button" class="ts-app-icon" data-dock-act="home" title="All Apps / Speed Dial">
+      <svg width="42" height="42" viewBox="0 0 44 44"><rect width="44" height="44" rx="10" fill="#1c2028" stroke="rgba(255,255,255,0.16)" stroke-width="1.5"/><circle cx="15" cy="22" r="2.6" fill="#e5e7eb"/><circle cx="22" cy="22" r="2.6" fill="#e5e7eb"/><circle cx="29" cy="22" r="2.6" fill="#e5e7eb"/></svg>
+    </button>
+  `;
 }
 
 interface RenderedPane {
@@ -220,7 +217,6 @@ export class StageController {
       forceReloadIframes = true;
     }
 
-    // Update themes, glare, address bar, media player, and iframe sources
     for (let i = 0; i < this.panes.length; i++) {
       const rp = this.panes[i];
       const desc = active[i];
@@ -248,12 +244,12 @@ export class StageController {
         rp.lastIframeSrc = nextSrc;
         rp.iframeEl.src = nextSrc;
       } else {
-        // Push live theme + audit toggles without reloading the iframe
         this.pushLiveSettingsToIframe(rp.iframeEl, desc.theme, state);
       }
     }
 
-    this.updateMediaDisplays(state.media);
+    this.updateCarUi(state);
+    this.updateMediaDisplays(state.media, state.carUi.likedTrack);
     this.rescaleAll();
   }
 
@@ -261,7 +257,6 @@ export class StageController {
     for (const rp of this.panes) {
       const src = buildIframeSrc(state, rp.descriptor);
       rp.lastIframeSrc = src;
-      // Bust iframe cache cleanly
       rp.iframeEl.src = 'about:blank';
       setTimeout(() => {
         rp.iframeEl.src = src;
@@ -289,19 +284,6 @@ export class StageController {
     }
   }
 
-  requestTelemetry(): void {
-    for (const rp of this.panes) {
-      try {
-        rp.iframeEl.contentWindow?.postMessage(
-          { source: 'tesla-host', type: 'tesla:request-telemetry' },
-          '*'
-        );
-      } catch {
-        // ignore
-      }
-    }
-  }
-
   updateAddressBars(url: string): void {
     for (const rp of this.panes) {
       if (document.activeElement !== rp.addrInputEl) {
@@ -310,26 +292,76 @@ export class StageController {
     }
   }
 
-  updateMediaDisplays(media: MediaBridgeState): void {
-    const title = media.metadata?.title || 'MediaSession Standby';
+  updateCarUi(state: AppState): void {
+    const ui = state.carUi;
+    for (const rp of this.panes) {
+      const lockBtn = rp.unitEl.querySelector<HTMLElement>('[data-car-ctrl="lock"]');
+      if (lockBtn) {
+        lockBtn.classList.toggle('active', !ui.locked);
+        const iconSlot = lockBtn.querySelector<HTMLElement>('[data-lock-icon]');
+        if (iconSlot) {
+          iconSlot.innerHTML = ui.locked
+            ? '<svg width="28" height="28" viewBox="0 0 24 24" fill="currentColor"><path d="M17 10h-1V7a4 4 0 0 0-8 0v3H7a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7a2 2 0 0 0-2-2zm-7-3a2 2 0 1 1 4 0v3h-4V7z"/></svg>'
+            : '<svg width="28" height="28" viewBox="0 0 24 24" fill="currentColor"><path d="M17 10h-7V7a2 2 0 1 1 4 0h2a4 4 0 0 0-8 0v3H7a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7a2 2 0 0 0-2-2z"/></svg>';
+        }
+      }
+
+      const frunkBtn = rp.unitEl.querySelector<HTMLElement>('[data-car-ctrl="frunk"]');
+      if (frunkBtn) {
+        frunkBtn.classList.toggle('active-warn', ui.frunkOpen);
+        const sm = frunkBtn.querySelector('.ts-callout-sm');
+        if (sm) sm.textContent = ui.frunkOpen ? 'Close' : 'Open';
+      }
+
+      const trunkBtn = rp.unitEl.querySelector<HTMLElement>('[data-car-ctrl="trunk"]');
+      if (trunkBtn) {
+        trunkBtn.classList.toggle('active-warn', ui.trunkOpen);
+        const sm = trunkBtn.querySelector('.ts-callout-sm');
+        if (sm) sm.textContent = ui.trunkOpen ? 'Close' : 'Open';
+      }
+
+      const chargeBtn = rp.unitEl.querySelector<HTMLElement>('[data-car-ctrl="charge"]');
+      if (chargeBtn) chargeBtn.classList.toggle('active', ui.charging);
+
+      const battFill = rp.unitEl.querySelector<HTMLElement>('.ts-batt-fill');
+      if (battFill) battFill.classList.toggle('charging', ui.charging);
+
+      const tempEl = rp.unitEl.querySelector<HTMLElement>('.ts-temp-num');
+      if (tempEl) tempEl.textContent = String(ui.cabinTemp);
+
+      const likeBtn = rp.unitEl.querySelector<HTMLElement>('[data-car-ctrl="like"]');
+      if (likeBtn) likeBtn.classList.toggle('liked', ui.likedTrack);
+    }
+  }
+
+  updateMediaDisplays(media: MediaBridgeState, liked = false): void {
+    const title = media.metadata?.title || 'MediaSession Ready';
     const artist =
       media.metadata?.artist ||
       (media.handlers.length > 0
-        ? `Ready (${media.handlers.join(', ')})`
-        : 'Load NIX/FM to test wheel controls');
-    const playLabel = media.playbackState === 'playing' ? '||' : '>';
+        ? `Connected (${media.handlers.length} handlers)`
+        : 'Load NIX/FM for live audio');
+    const isPlaying = media.playbackState === 'playing';
+    const playSvg = isPlaying
+      ? '<svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/></svg>'
+      : '<svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><path d="M7 4.5v15l13-7.5z"/></svg>';
 
     for (const rp of this.panes) {
       const titleEl = rp.unitEl.querySelector<HTMLElement>('.ts-mp-title');
       const artistEl = rp.unitEl.querySelector<HTMLElement>('.ts-mp-artist');
       const artEl = rp.unitEl.querySelector<HTMLElement>('.ts-mp-art');
       const playEl = rp.unitEl.querySelector<HTMLElement>('[data-mp-play]');
+      const eqEl = rp.unitEl.querySelector<HTMLElement>('.ts-mp-eq');
       const volEl = rp.unitEl.querySelector<HTMLElement>('.ts-dock-vol-val');
+      const likeEl = rp.unitEl.querySelector<HTMLElement>('[data-car-ctrl="like"]');
 
       if (titleEl) titleEl.textContent = title;
       if (artistEl) artistEl.textContent = artist;
-      if (playEl) playEl.textContent = playLabel;
+      if (playEl) playEl.innerHTML = playSvg;
+      if (eqEl) eqEl.classList.toggle('playing', isPlaying || media.handlers.length > 0);
       if (volEl) volEl.textContent = `${media.volume}%`;
+      if (likeEl) likeEl.classList.toggle('liked', liked);
+
       if (artEl) {
         if (media.metadata?.artwork && /^https?:\/\//i.test(media.metadata.artwork)) {
           const proxiedArt = `/api/asset?url=${encodeURIComponent(media.metadata.artwork)}`;
@@ -377,14 +409,14 @@ export class StageController {
       const showStrip = desc.profile.hasDrivingStrip && desc.mode === 'driving';
       const bezelPad = state.audits.bezel ? BEZEL_PAD : 0;
 
-      const stripW = showStrip && !isVertical ? Math.max(460, desc.profile.panel.width - vp.width) : 0;
+      const stripW = showStrip && !isVertical ? Math.max(540, desc.profile.panel.width - vp.width) : 0;
       const stripH =
         showStrip && isVertical
-          ? Math.max(420, desc.profile.panel.height - vp.height - TOP_BAR_H - CHROME_BAR_H - DOCK_H)
+          ? Math.max(460, desc.profile.panel.height - vp.height - RIGHT_TOP_H - CHROME_BAR_H - DOCK_H)
           : 0;
 
       const screenW = vp.width + stripW;
-      const screenH = TOP_BAR_H + stripH + CHROME_BAR_H + vp.height + DOCK_H;
+      const screenH = stripH + RIGHT_TOP_H + CHROME_BAR_H + vp.height + DOCK_H;
       const outerW = screenW + bezelPad * 2;
       const outerH = screenH + bezelPad * 2;
 
@@ -397,74 +429,140 @@ export class StageController {
       unitEl.style.height = `${outerH}px`;
 
       const nowTime = formatClock();
-      const gearHtml =
-        desc.mode === 'driving'
-          ? '<span>P</span><span>R</span><span>N</span><span class="gear-active">D</span>'
-          : '<span class="gear-active">P</span><span>R</span><span>N</span><span>D</span>';
+      const gearHtml = `
+        <button type="button" data-gear-mode="parked" class="${desc.mode === 'parked' ? 'gear-active' : ''}" title="Switch to Parked Fullscreen">P</button>
+        <button type="button" data-gear-mode="driving" title="Reverse">R</button>
+        <button type="button" data-gear-mode="driving" title="Neutral">N</button>
+        <button type="button" data-gear-mode="driving" class="${desc.mode === 'driving' ? 'gear-active' : ''}" title="Driving Split-Screen">D</button>
+      `;
 
       const stripHtml = showStrip
         ? `<div class="ts-drive-strip" style="${isVertical ? `height:${stripH}px;flex:none;` : `width:${stripW}px;flex:none;`}">
-            <div class="ts-speed-block">
-              <span class="ts-speed-num">${desc.mode === 'driving' ? '65' : '0'}</span>
-              <span class="ts-speed-unit">MPH</span>
-              <span class="ts-ap-badge">AP</span>
+            ${
+              !isVertical
+                ? `<div class="ts-card-top">
+                    <div class="ts-gears">${gearHtml}</div>
+                    <div class="ts-batt">
+                      <span>68%</span>
+                      <span class="ts-batt-icon"><span class="ts-batt-fill"></span></span>
+                    </div>
+                  </div>
+                  <div class="ts-drive-hud">
+                    <div class="ts-speed-inline">
+                      <span class="ts-speed-num">65</span>
+                      <span class="ts-speed-unit">MPH</span>
+                    </div>
+                    <div class="ts-ap-wheel" title="Autopilot Active">
+                      <span class="ts-ap-dot">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="9"/><path d="M5 10.5h14M12 10.5v10"/></svg>
+                      </span>
+                    </div>
+                  </div>`
+                : ''
+            }
+
+            <div class="ts-car-stage">
+              <button type="button" class="ts-callout ts-co-lock" data-car-ctrl="lock" title="Toggle Vehicle Lock">
+                <span data-lock-icon>
+                  <svg width="28" height="28" viewBox="0 0 24 24" fill="currentColor"><path d="M17 10h-1V7a4 4 0 0 0-8 0v3H7a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7a2 2 0 0 0-2-2zm-7-3a2 2 0 1 1 4 0v3h-4V7z"/></svg>
+                </span>
+                <span class="ts-callout-line"></span>
+              </button>
+
+              <button type="button" class="ts-callout ts-co-frunk" data-car-ctrl="frunk" title="Toggle Frunk">
+                <span class="ts-callout-sm">Open</span>
+                <span class="ts-callout-lg">Frunk</span>
+                <span class="ts-callout-line"></span>
+              </button>
+
+              <button type="button" class="ts-callout ts-co-trunk" data-car-ctrl="trunk" title="Toggle Trunk">
+                <span class="ts-callout-sm">Open</span>
+                <span class="ts-callout-lg">${desc.profile.id === 'cybertruck' ? 'Tonneau' : 'Trunk'}</span>
+                <span class="ts-callout-line"></span>
+              </button>
+
+              <button type="button" class="ts-callout ts-co-charge" data-car-ctrl="charge" title="Toggle Charge Port">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><path d="M13 2L4 14h6l-1 8 9-12h-6l1-8z"/></svg>
+              </button>
+
+              <img class="ts-car-photo" src="${escapeAttr(desc.profile.carImage)}" alt="${escapeAttr(desc.profile.shortName)}" draggable="false" />
+              <div class="ts-car-model-chip">${escapeHtml(desc.profile.shortName)} · ${escapeHtml(desc.profile.mcuTier)}</div>
             </div>
-            <div class="ts-car-stage">${buildCarSvg(desc.profile, desc.mode === 'driving')}</div>
+
             <div class="ts-mini-player">
               <div class="ts-mp-top">
                 <div class="ts-mp-art">MEDIA</div>
                 <div class="ts-mp-meta">
-                  <div class="ts-mp-title">MediaSession Standby</div>
-                  <div class="ts-mp-artist">Tesla In-Car Audio</div>
+                  <div class="ts-mp-title">MediaSession Ready</div>
+                  <div class="ts-mp-artist-row">
+                    <span class="ts-mp-eq"><span style="height:6px"></span><span style="height:12px"></span><span style="height:8px"></span></span>
+                    <div class="ts-mp-artist">Load NIX/FM for live audio</div>
+                  </div>
                 </div>
-                <span class="ts-mp-src">MS</span>
+                <div class="ts-mp-aux" aria-hidden="true">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="16 3 21 3 21 8"/><line x1="4" y1="20" x2="21" y2="3"/><polyline points="21 16 21 21 16 21"/><line x1="15" y1="15" x2="21" y2="21"/></svg>
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><polyline points="7 23 3 19 7 15"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg>
+                </div>
               </div>
               <div class="ts-mp-controls">
-                <button type="button" class="ts-mp-btn" data-mp-act="previoustrack" title="Previous">&laquo;</button>
-                <button type="button" class="ts-mp-btn" data-mp-act="playpause" data-mp-play="1" title="Play/Pause">&gt;</button>
-                <button type="button" class="ts-mp-btn" data-mp-act="nexttrack" title="Next">&raquo;</button>
+                <button type="button" class="ts-mp-icon-btn" data-mp-act="previoustrack" title="Previous Track / Channel">
+                  <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><rect x="4" y="5" width="2.6" height="14" rx="1"/><path d="M19 5.5v13L8.5 12z"/></svg>
+                </button>
+                <button type="button" class="ts-mp-icon-btn" data-mp-act="playpause" data-mp-play="1" title="Play / Pause">
+                  <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><path d="M7 4.5v15l13-7.5z"/></svg>
+                </button>
+                <button type="button" class="ts-mp-icon-btn" data-mp-act="nexttrack" title="Next Track / Channel">
+                  <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M5 5.5v13L15.5 12z"/><rect x="17.4" y="5" width="2.6" height="14" rx="1"/></svg>
+                </button>
+                <button type="button" class="ts-mp-icon-btn" data-car-ctrl="like" title="Favorite Track">
+                  <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8l1 1L12 21l7.8-7.6 1-1a5.5 5.5 0 0 0 0-7.8z"/></svg>
+                </button>
+                <button type="button" class="ts-mp-icon-btn" data-car-ctrl="openDetect" title="Audio &amp; Car Telemetry">
+                  <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"><line x1="4" y1="7" x2="20" y2="7"/><circle cx="9" cy="7" r="2" fill="currentColor"/><line x1="4" y1="12" x2="20" y2="12"/><circle cx="15" cy="12" r="2" fill="currentColor"/><line x1="4" y1="17" x2="20" y2="17"/><circle cx="11" cy="17" r="2" fill="currentColor"/></svg>
+                </button>
+                <button type="button" class="ts-mp-icon-btn" data-nav="home" title="Browse / Speed Dial">
+                  <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><line x1="16.5" y1="16.5" x2="21" y2="21"/></svg>
+                </button>
               </div>
+              <div class="ts-mp-dots" aria-hidden="true"><span></span><span></span><span></span></div>
             </div>
           </div>`
         : '';
 
       unitEl.innerHTML = `
         <div class="tesla-screen" data-theme="${desc.theme}">
-          <div class="ts-statusbar">
-            <div class="ts-sb-left">
-              ${desc.profile.chromeStyle !== 'rear' ? `<div class="ts-gears">${gearHtml}</div>` : '<span class="ts-sb-pill">REAR DISPLAY</span>'}
-              <div class="ts-batt">
-                <span class="ts-batt-icon"><span class="ts-batt-fill"></span></span>
-                <span>78% · 248 mi</span>
-              </div>
-            </div>
-            <div class="ts-sb-center">
-              <span class="ts-clock">${nowTime}</span>
-              <span>68&deg;F</span>
-              ${state.compare ? `<span class="ts-sb-pill">${escapeHtml(desc.label)}</span>` : ''}
-            </div>
-            <div class="ts-sb-right">
-              <span>LTE</span>
-              <span>BT</span>
-              <span>Nix</span>
-            </div>
-          </div>
-
           <div class="ts-body${isVertical ? ' layout-vertical' : ''}">
             ${stripHtml}
-            <div class="ts-browser-pane" style="width:${vp.width}px;height:${CHROME_BAR_H + vp.height}px;">
+            <div class="ts-browser-pane" style="width:${vp.width}px;height:${RIGHT_TOP_H + CHROME_BAR_H + vp.height}px;">
+              <div class="ts-right-top">
+                <div class="ts-rt-left">
+                  ${!showStrip && desc.profile.chromeStyle !== 'rear' ? `<div class="ts-gears" style="font-size:18px;">${gearHtml}</div>` : ''}
+                  ${desc.profile.chromeStyle === 'rear' ? '<span class="ts-sb-pill">REAR PASSENGER DISPLAY</span>' : ''}
+                  <span class="ts-clock">${nowTime}</span>
+                  <span>68&deg;F</span>
+                  <span>Nix</span>
+                  ${state.compare ? `<span class="ts-sb-pill">${escapeHtml(desc.label)}</span>` : ''}
+                </div>
+                <div class="ts-rt-right">
+                  <span>LTE</span>
+                  <span>BT</span>
+                  <span class="ts-airbag-pill">PASSENGER AIRBAG OFF</span>
+                </div>
+              </div>
+
               <div class="ts-browser-bar">
-                <button type="button" class="ts-nav-btn" data-nav="back" title="Back"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg></button>
-                <button type="button" class="ts-nav-btn" data-nav="forward" title="Forward"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg></button>
-                <button type="button" class="ts-nav-btn" data-nav="reload" title="Reload"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><polyline points="21 3 21 9 15 9"/></svg></button>
-                <button type="button" class="ts-nav-btn" data-nav="home" title="Tesla Speed Dial Start Page"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5L12 3l9 7.5"/><path d="M5 9.5V20h14V9.5"/></svg></button>
+                <button type="button" class="ts-nav-btn" data-nav="back" title="Back"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg></button>
+                <button type="button" class="ts-nav-btn" data-nav="forward" title="Forward"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg></button>
+                <button type="button" class="ts-nav-btn" data-nav="reload" title="Reload"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><polyline points="21 3 21 9 15 9"/></svg></button>
+                <button type="button" class="ts-nav-btn" data-nav="home" title="Tesla Speed Dial Start Page"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5L12 3l9 7.5"/><path d="M5 9.5V20h14V9.5"/></svg></button>
                 <form class="ts-addr-form">
-                  <span class="ts-lock" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></span>
+                  <span class="ts-lock" aria-hidden="true"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></span>
                   <input class="ts-addr-input" type="text" autocomplete="off" spellcheck="false" aria-label="Tesla Browser URL" value="${escapeAttr(state.url || 'tesla://start-page')}" />
                   <button type="submit" class="ts-go-btn">GO</button>
                 </form>
                 <span class="ts-vp-badge">${vp.width}&times;${vp.height}</span>
               </div>
+
               <div class="ts-viewport-wrap" style="width:${vp.width}px;height:${vp.height}px;">
                 <iframe
                   class="tesla-iframe"
@@ -480,17 +578,27 @@ export class StageController {
           </div>
 
           <div class="ts-dock">
-            <div class="ts-dock-climate"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 17h14v-5l-2-5H7l-2 5v5z"/><circle cx="7.5" cy="17" r="1.5"/><circle cx="16.5" cy="17" r="1.5"/></svg><span>68&deg;</span></div>
-            <div class="ts-dock-apps">
-              <span class="ts-dock-icon">NAV</span>
-              <span class="ts-dock-icon active">WEB</span>
-              <span class="ts-dock-icon">FM</span>
-              <span class="ts-dock-icon">CALL</span>
-              <span class="ts-dock-icon">APPS</span>
+            <button type="button" class="ts-dock-car-btn" data-car-ctrl="openDetect" title="Vehicle Controls &amp; Car Detection">
+              <svg width="34" height="24" viewBox="0 0 36 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round">
+                <path d="M4 16h28l-2-6-4-5H10l-4 5-2 6z"/><path d="M6 16v3h4v-3M26 16v3h4v-3"/><line x1="9" y1="12" x2="27" y2="12"/>
+              </svg>
+            </button>
+
+            <div class="ts-dock-stepper">
+              <button type="button" class="ts-step-arrow" data-car-ctrl="tempDown" title="Cooler"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><polyline points="15 18 9 12 15 6"/></svg></button>
+              <span class="ts-temp-num">${state.carUi.cabinTemp}</span>
+              <button type="button" class="ts-step-arrow" data-car-ctrl="tempUp" title="Warmer"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><polyline points="9 18 15 12 9 6"/></svg></button>
             </div>
+
+            <div class="ts-dock-apps">${buildDockAppsHtml()}</div>
+
             <div class="ts-dock-vol">
-              <span>68&deg;</span>
-              <span>VOL <strong class="ts-dock-vol-val">${state.media.volume}%</strong></span>
+              <button type="button" class="ts-step-arrow" data-mp-act="voldown" title="Volume Down"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><polyline points="15 18 9 12 15 6"/></svg></button>
+              <span class="ts-vol-icon-wrap">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" fill="currentColor"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.8 5.8a9 9 0 0 1 0 12.4"/></svg>
+                <span class="ts-dock-vol-val">${state.media.volume}%</span>
+              </span>
+              <button type="button" class="ts-step-arrow" data-mp-act="volup" title="Volume Up"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><polyline points="9 18 15 12 9 6"/></svg></button>
             </div>
           </div>
         </div>
@@ -513,15 +621,43 @@ export class StageController {
 
       addrInputEl.addEventListener('focus', () => addrInputEl.select());
 
-      unitEl.querySelector('[data-nav="back"]')?.addEventListener('click', () => this.callbacks.onGoBack());
-      unitEl.querySelector('[data-nav="forward"]')?.addEventListener('click', () => this.callbacks.onGoForward());
-      unitEl.querySelector('[data-nav="reload"]')?.addEventListener('click', () => this.callbacks.onReload());
-      unitEl.querySelector('[data-nav="home"]')?.addEventListener('click', () => this.callbacks.onGoHome());
+      unitEl.querySelectorAll('[data-nav="back"]').forEach((el) => el.addEventListener('click', () => this.callbacks.onGoBack()));
+      unitEl.querySelectorAll('[data-nav="forward"]').forEach((el) => el.addEventListener('click', () => this.callbacks.onGoForward()));
+      unitEl.querySelectorAll('[data-nav="reload"]').forEach((el) => el.addEventListener('click', () => this.callbacks.onReload()));
+      unitEl.querySelectorAll('[data-nav="home"]').forEach((el) => el.addEventListener('click', () => this.callbacks.onGoHome()));
 
       unitEl.querySelectorAll<HTMLButtonElement>('[data-mp-act]').forEach((btn) => {
         btn.addEventListener('click', () => {
           const act = btn.dataset.mpAct as WheelAction | undefined;
           if (act) this.callbacks.onWheelAction(act);
+        });
+      });
+
+      unitEl.querySelectorAll<HTMLButtonElement>('[data-gear-mode]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const m = btn.dataset.gearMode as DriveMode | undefined;
+          if (m) this.callbacks.onModeToggle(m);
+        });
+      });
+
+      unitEl.querySelectorAll<HTMLButtonElement>('[data-car-ctrl]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const c = btn.dataset.carCtrl as Parameters<StageCallbacks['onCarControl']>[0] | undefined;
+          if (c) this.callbacks.onCarControl(c);
+        });
+      });
+
+      unitEl.querySelectorAll<HTMLButtonElement>('[data-dock-url]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const u = btn.dataset.dockUrl;
+          if (u) this.callbacks.onNavigate(u);
+        });
+      });
+
+      unitEl.querySelectorAll<HTMLButtonElement>('[data-dock-act]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          if (btn.dataset.dockAct === 'home') this.callbacks.onGoHome();
+          else if (btn.dataset.dockAct === 'openDetect') this.callbacks.onCarControl('openDetect');
         });
       });
 
@@ -548,8 +684,8 @@ export class StageController {
 
   private rescaleAll(): void {
     if (this.panes.length === 0) return;
-    const padX = 24;
-    const padY = 18;
+    const padX = 20;
+    const padY = 14;
     const gap = this.panes.length > 1 ? 14 : 0;
     const availW = Math.max(200, this.container.clientWidth - padX);
     const availH = Math.max(160, this.container.clientHeight - padY);

@@ -1,3 +1,4 @@
+import { detectTeslaVehicle } from './detect';
 import { handleInspect } from './inspect';
 import { handleAsset, handleProxy, type FetchLike } from './proxy';
 
@@ -66,6 +67,28 @@ export async function routeRequest(
 
   if (pathname === '/api/inspect') {
     return handleInspect(request, fetcher, options?.skipRateLimit ?? false);
+  }
+
+  if (pathname === '/api/detect') {
+    const result = detectTeslaVehicle({
+      userAgent: url.searchParams.get('ua') || request.headers.get('user-agent') || '',
+      secChUa: url.searchParams.get('ch') || request.headers.get('sec-ch-ua'),
+      screenWidth: Number(url.searchParams.get('sw') || 0) || undefined,
+      screenHeight: Number(url.searchParams.get('sh') || 0) || undefined,
+      viewportWidth: Number(url.searchParams.get('vw') || 0) || undefined,
+      viewportHeight: Number(url.searchParams.get('vh') || 0) || undefined,
+      hardwareConcurrency: Number(url.searchParams.get('cores') || 0) || undefined,
+      deviceMemory: Number(url.searchParams.get('mem') || 0) || undefined,
+      gpuRenderer: url.searchParams.get('gpu') || undefined,
+    });
+    return new Response(JSON.stringify({ ok: true, detection: result }), {
+      status: 200,
+      headers: {
+        'content-type': 'application/json; charset=utf-8',
+        'cache-control': 'no-store',
+        vary: 'User-Agent, Sec-CH-UA',
+      },
+    });
   }
 
   // Static assets served via Cloudflare Workers Static Assets binding
