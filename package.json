@@ -1,0 +1,25 @@
+{
+  "name": "tesla-browser-emulator",
+  "version": "1.0.0",
+  "description": "Browser-native Tesla in-car web emulator and automotive compatibility workbench (teslabrowser.nixfred.com)",
+  "license": "MIT",
+  "type": "module",
+  "author": "Nix <@nixfred> (https://nixfred.com)",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/nixfred/tesla-browser-emulator.git"
+  },
+  "scripts": {
+    "build": "bun run scripts/build.ts",
+    "dev": "bun run build && wrangler dev --port 8788",
+    "typecheck": "bunx tsc --noEmit",
+    "test": "bun run build && bun test tests/security.test.ts tests/proxy.test.ts tests/scorecard.test.ts",
+    "test:e2e": "bun run tests/smoke.spec.ts",
+    "deploy": "bun run build && wrangler deploy"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^4.20260401.0",
+    "@types/bun": "^1.4.5",
+    "typescript": "^5.9.3"
+  }
+}

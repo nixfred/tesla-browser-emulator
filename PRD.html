@@ -1,0 +1,1211 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>PRD: Tesla Browser Emulator (teslabrowser.nixfred.com)</title>
+<style>
+  :root {
+    --bg: #070a0f;
+    --bg-elev: #0e131d;
+    --bg-card: #121926;
+    --bg-code: #0a0f18;
+    --border: #1e2a3d;
+    --border-bright: #2e415e;
+    --text: #e6edf7;
+    --text-muted: #93a4bd;
+    --text-dim: #657690;
+    --cyan: #22d3ee;
+    --cyan-soft: rgba(34, 211, 238, 0.12);
+    --red: #e31937;
+    --red-soft: rgba(227, 25, 55, 0.14);
+    --green: #34d399;
+    --green-soft: rgba(52, 211, 153, 0.12);
+    --amber: #fbbf24;
+    --amber-soft: rgba(251, 191, 36, 0.12);
+    --purple: #a78bfa;
+    --purple-soft: rgba(167, 139, 250, 0.12);
+    --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+    --sans: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  }
+
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    padding: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--sans);
+    font-size: 15px;
+    line-height: 1.6;
+  }
+
+  a { color: var(--cyan); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+
+  .shell {
+    display: grid;
+    grid-template-columns: 250px minmax(0, 1fr);
+    min-height: 100vh;
+  }
+
+  aside.toc {
+    position: sticky;
+    top: 0;
+    height: 100vh;
+    overflow-y: auto;
+    background: var(--bg-elev);
+    border-right: 1px solid var(--border);
+    padding: 22px 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  .brand {
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 14px;
+  }
+  .brand-kicker {
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--red);
+    font-weight: 700;
+  }
+  .brand-title {
+    font-size: 17px;
+    font-weight: 700;
+    margin: 4px 0 2px;
+    color: var(--text);
+  }
+  .brand-sub {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--text-muted);
+  }
+
+  .toc-nav {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .toc-nav a {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 10px;
+    border-radius: 6px;
+    color: var(--text-muted);
+    font-size: 13px;
+    border: 1px solid transparent;
+  }
+  .toc-nav a:hover {
+    background: var(--bg-card);
+    color: var(--text);
+    border-color: var(--border);
+    text-decoration: none;
+  }
+  .toc-num {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--cyan);
+    min-width: 20px;
+  }
+
+  .toc-meta {
+    margin-top: auto;
+    padding-top: 12px;
+    border-top: 1px solid var(--border);
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--text-dim);
+    display: grid;
+    gap: 4px;
+  }
+
+  main {
+    padding: 32px 44px 72px;
+    max-width: 1180px;
+    width: 100%;
+  }
+
+  .hero {
+    background: linear-gradient(135deg, rgba(227, 25, 55, 0.12), rgba(34, 211, 238, 0.08) 55%, rgba(14, 19, 29, 0.95));
+    border: 1px solid var(--border-bright);
+    border-radius: 14px;
+    padding: 26px 28px;
+    margin-bottom: 28px;
+  }
+  .hero-top {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 10px;
+  }
+  .badges {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .badge {
+    font-family: var(--mono);
+    font-size: 11px;
+    font-weight: 600;
+    padding: 3px 9px;
+    border-radius: 999px;
+    border: 1px solid var(--border-bright);
+    background: var(--bg-code);
+    color: var(--text-muted);
+  }
+  .badge.cyan { color: var(--cyan); border-color: rgba(34, 211, 238, 0.4); background: var(--cyan-soft); }
+  .badge.red { color: #ff6b81; border-color: rgba(227, 25, 55, 0.45); background: var(--red-soft); }
+  .badge.green { color: var(--green); border-color: rgba(52, 211, 153, 0.4); background: var(--green-soft); }
+  .badge.amber { color: var(--amber); border-color: rgba(251, 191, 36, 0.4); background: var(--amber-soft); }
+  .badge.purple { color: var(--purple); border-color: rgba(167, 139, 250, 0.4); background: var(--purple-soft); }
+
+  h1 {
+    margin: 6px 0 8px;
+    font-size: 28px;
+    line-height: 1.2;
+    letter-spacing: -0.02em;
+  }
+  .hero p {
+    margin: 0;
+    color: var(--text-muted);
+    max-width: 820px;
+  }
+
+  .meta-strip {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+    gap: 10px;
+    margin-top: 18px;
+  }
+  .meta-cell {
+    background: rgba(7, 10, 15, 0.72);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 10px 12px;
+  }
+  .meta-label {
+    font-family: var(--mono);
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--text-dim);
+  }
+  .meta-val {
+    font-family: var(--mono);
+    font-size: 12.5px;
+    color: var(--text);
+    margin-top: 2px;
+    word-break: break-word;
+  }
+
+  section {
+    margin-bottom: 34px;
+    scroll-margin-top: 20px;
+  }
+  h2 {
+    font-size: 19px;
+    margin: 0 0 14px;
+    padding-bottom: 8px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  h2 .sec-id {
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--cyan);
+    background: var(--cyan-soft);
+    border: 1px solid rgba(34, 211, 238, 0.35);
+    padding: 2px 7px;
+    border-radius: 5px;
+  }
+  h3 {
+    font-size: 15px;
+    margin: 18px 0 8px;
+    color: var(--cyan);
+  }
+
+  .grid-2 {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(310px, 1fr));
+    gap: 14px;
+  }
+  .grid-3 {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    gap: 12px;
+  }
+
+  .card {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 16px 18px;
+  }
+  .card h4 {
+    margin: 0 0 8px;
+    font-size: 14px;
+    color: var(--text);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .card p { margin: 0 0 8px; color: var(--text-muted); font-size: 13.5px; }
+  .card p:last-child { margin-bottom: 0; }
+  .card ul { margin: 6px 0 0; padding-left: 18px; color: var(--text-muted); font-size: 13.5px; }
+  .card li { margin-bottom: 4px; }
+
+  .callout {
+    border-left: 3px solid var(--cyan);
+    background: var(--cyan-soft);
+    border-radius: 0 8px 8px 0;
+    padding: 12px 16px;
+    margin: 12px 0;
+    font-size: 13.5px;
+    color: var(--text);
+  }
+  .callout.warn {
+    border-left-color: var(--amber);
+    background: var(--amber-soft);
+  }
+  .callout.danger {
+    border-left-color: var(--red);
+    background: var(--red-soft);
+  }
+  .callout strong { color: #fff; }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    overflow: hidden;
+    font-size: 13px;
+    margin: 10px 0 14px;
+  }
+  th, td {
+    text-align: left;
+    padding: 9px 11px;
+    border-bottom: 1px solid var(--border);
+    vertical-align: top;
+  }
+  th {
+    background: var(--bg-elev);
+    color: var(--text);
+    font-family: var(--mono);
+    font-size: 11.5px;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+  }
+  td { color: var(--text-muted); }
+  tr:last-child td { border-bottom: none; }
+  code {
+    font-family: var(--mono);
+    font-size: 12px;
+    background: var(--bg-code);
+    border: 1px solid var(--border);
+    padding: 1px 5px;
+    border-radius: 4px;
+    color: var(--cyan);
+  }
+  pre {
+    background: var(--bg-code);
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    padding: 14px 16px;
+    overflow-x: auto;
+    font-family: var(--mono);
+    font-size: 12px;
+    line-height: 1.55;
+    color: #d7e4f8;
+    margin: 10px 0;
+  }
+
+  .wireframe {
+    background: #05070b;
+    border: 1px solid var(--border-bright);
+    border-radius: 12px;
+    padding: 16px;
+    margin: 12px 0;
+  }
+  .wireframe svg {
+    width: 100%;
+    height: auto;
+    display: block;
+  }
+
+  .score-bar {
+    height: 8px;
+    background: var(--bg-code);
+    border-radius: 999px;
+    overflow: hidden;
+    margin-top: 6px;
+    border: 1px solid var(--border);
+  }
+  .score-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--cyan), var(--green));
+  }
+
+  .checklist {
+    list-style: none;
+    padding: 0;
+    margin: 8px 0;
+    display: grid;
+    gap: 7px;
+  }
+  .checklist li {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 9px 12px;
+    font-size: 13.5px;
+    color: var(--text-muted);
+    display: flex;
+    gap: 10px;
+    align-items: flex-start;
+  }
+  .chk-tag {
+    font-family: var(--mono);
+    font-size: 11px;
+    padding: 2px 6px;
+    border-radius: 4px;
+    background: var(--green-soft);
+    color: var(--green);
+    border: 1px solid rgba(52, 211, 153, 0.35);
+    flex-shrink: 0;
+    margin-top: 1px;
+  }
+
+  @media (max-width: 900px) {
+    .shell { grid-template-columns: 1fr; }
+    aside.toc { position: static; height: auto; border-right: none; border-bottom: 1px solid var(--border); }
+    main { padding: 20px; }
+  }
+</style>
+</head>
+<body>
+<div class="shell">
+  <aside class="toc">
+    <div class="brand">
+      <div class="brand-kicker">Product Requirements Document</div>
+      <div class="brand-title">Tesla Browser Emulator</div>
+      <div class="brand-sub">teslabrowser.nixfred.com</div>
+    </div>
+    <nav class="toc-nav">
+      <a href="#sec-1"><span class="toc-num">01</span>Vision &amp; Goals</a>
+      <a href="#sec-2"><span class="toc-num">02</span>Architecture &amp; Hosting</a>
+      <a href="#sec-3"><span class="toc-num">03</span>Hardware Profiles &amp; UAs</a>
+      <a href="#sec-4"><span class="toc-num">04</span>Single-Screen Cockpit UI</a>
+      <a href="#sec-5"><span class="toc-num">05</span>Reverse Proxy &amp; Shim</a>
+      <a href="#sec-6"><span class="toc-num">06</span>Tesla Quirks &amp; Dev Tools</a>
+      <a href="#sec-7"><span class="toc-num">07</span>Compatibility Scorecard</a>
+      <a href="#sec-8"><span class="toc-num">08</span>Security &amp; Abuse Guardrails</a>
+      <a href="#sec-9"><span class="toc-num">09</span>Cross-Browser Matrix</a>
+      <a href="#sec-10"><span class="toc-num">10</span>Build Phases &amp; Acceptance</a>
+    </nav>
+    <div class="toc-meta">
+      <div>Version: 1.0 (Locked)</div>
+      <div>Date: 2026-12-04</div>
+      <div>Owner: Nix (@nixfred)</div>
+      <div>License: MIT (Open Source)</div>
+      <div>Runtime: Cloudflare Workers</div>
+      <div>Dev Stack: TypeScript + Bun</div>
+    </div>
+  </aside>
+
+  <main>
+    <header class="hero">
+      <div class="hero-top">
+        <div class="badges">
+          <span class="badge red">PRD v1.0</span>
+          <span class="badge cyan">Cloudflare Workers + Static Assets</span>
+          <span class="badge green">Chrome / Brave / Firefox</span>
+          <span class="badge purple">MIT Open Source</span>
+          <span class="badge amber">Zero-Scroll Cockpit UI</span>
+        </div>
+      </div>
+      <h1>Tesla Browser Emulator</h1>
+      <p>
+        A public, browser-native Tesla in-car web emulator and developer audit workbench at
+        <code>teslabrowser.nixfred.com</code> (with short alias <code>tb.nixfred.com</code>).
+        Test any website inside Chrome, Brave, or Firefox as if it were running on a real Tesla touchscreen
+        (MCU2 Intel Atom through MCU3 AMD Ryzen, Model 3/Y, Model S/X, Cybertruck, and Rear Screen) with
+        authentic User-Agent spoofing, split-screen vs parked viewports, steering-wheel media controls,
+        touch/glare audits, and an automated Tesla Compatibility Scorecard.
+      </p>
+
+      <div class="meta-strip">
+        <div class="meta-cell">
+          <div class="meta-label">Primary Domain</div>
+          <div class="meta-val">https://teslabrowser.nixfred.com</div>
+        </div>
+        <div class="meta-cell">
+          <div class="meta-label">Short Alias (301)</div>
+          <div class="meta-val">https://tb.nixfred.com</div>
+        </div>
+        <div class="meta-cell">
+          <div class="meta-label">GitHub Repository</div>
+          <div class="meta-val">github.com/nixfred/tesla-browser-emulator</div>
+        </div>
+        <div class="meta-cell">
+          <div class="meta-label">Public Brand</div>
+          <div class="meta-val">Built by Nix (nixfred.com / @nixfred)</div>
+        </div>
+        <div class="meta-cell">
+          <div class="meta-label">Local Dev / Deploy</div>
+          <div class="meta-val">TypeScript + Bun / Wrangler</div>
+        </div>
+        <div class="meta-cell">
+          <div class="meta-label">Workspace</div>
+          <div class="meta-val">/home/pi/nas/Projects/tesla.browser.emulator</div>
+        </div>
+      </div>
+    </header>
+
+    <!-- SECTION 1 -->
+    <section id="sec-1">
+      <h2><span class="sec-id">01</span>Vision, Problem &amp; Product Scope</h2>
+      <div class="grid-2">
+        <div class="card">
+          <h4>The Problem</h4>
+          <p>
+            Building or verifying web apps for the Tesla in-car browser (like <code>radio.nixfred.com</code>)
+            normally forces developers to sit in their garage on cellular or Wi-Fi just to test viewport fit,
+            User-Agent detection, steering-wheel media controls, daytime glare, and Intel Atom MCU2 performance.
+          </p>
+          <p>
+            Plain browser DevTools responsive mode fails on four fronts: it does not show real Tesla split-screen
+            chrome, it cannot spoof Tesla <code>User-Agent</code> + <code>Sec-CH-UA</code> headers cleanly for
+            shareable previews, it lacks automotive touch/glare/Atom checks, and cross-origin sites block plain iframes.
+          </p>
+        </div>
+        <div class="card">
+          <h4>The Solution</h4>
+          <p>
+            A single-screen, zero-install web app running 100% on Cloudflare's edge that works identically in
+            <strong>Chrome, Brave, and Firefox</strong>. Point it at any public URL (or click a Speed Dial tile)
+            and immediately inspect how the page renders, detects Tesla headers, handles steering-wheel media keys,
+            behaves under MCU2 constraints, and scores on automotive usability.
+          </p>
+          <p>
+            Every session state encodes into a shareable deep link (<code>tb.nixfred.com/?url=...&amp;profile=m3-mcu2</code>)
+            and exports crisp PNG screenshots for GitHub issues, PRs, and X posts.
+          </p>
+        </div>
+      </div>
+
+      <div class="callout warn">
+        <strong>Non-Affiliation &amp; Public Brand Rule:</strong> All public UI copy credits <strong>Nix</strong>
+        (<code>nixfred.com</code> / <code>@nixfred</code>) and carries a clear footer/about disclaimer:
+        <em>"Independent developer tool by Nix. Not affiliated with, endorsed by, or sponsored by Tesla, Inc."</em>
+      </div>
+
+      <h3>Explicit Non-Goals (v1)</h3>
+      <div class="grid-3">
+        <div class="card">
+          <h4>No Headless Browser Farm</h4>
+          <p>No server-side Playwright/Chromium video streaming. Fast, low-cost edge reverse proxy + client shim gives instant interactivity.</p>
+        </div>
+        <div class="card">
+          <h4>No Persistent Multi-User Logins</h4>
+          <p>Proxy strips auth cookies by default so public sessions stay isolated and safe; no shared credential jars or account storage.</p>
+        </div>
+        <div class="card">
+          <h4>No Homelab Exposure</h4>
+          <p>100% hosted on Cloudflare Workers + Static Assets. Zero tunnels into home networks and zero home-ISP proxy bandwidth.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 2 -->
+    <section id="sec-2">
+      <h2><span class="sec-id">02</span>System Architecture &amp; Cloudflare Hosting</h2>
+      <p>
+        A single Cloudflare Worker project serves both the compiled TypeScript/HTML/CSS static frontend
+        (via Cloudflare Workers Static Assets, <code>assets.directory = "./dist"</code>) and the API/proxy
+        routes under <code>/api/*</code>. Both custom domains attach to the same Worker:
+        <code>tb.nixfred.com</code> returns a <code>301 Moved Permanently</code> redirect to
+        <code>https://teslabrowser.nixfred.com</code> while preserving the exact path and query string.
+      </p>
+
+      <pre>
+Browser (Chrome / Brave / Firefox)
+   |
+   |  GET https://tb.nixfred.com/?url=https://radio.nixfred.com&amp;profile=m3-mcu2
+   +---&gt; Cloudflare Worker (301 -&gt; https://teslabrowser.nixfred.com/?url=...&amp;profile=m3-mcu2)
+   |
+   |  GET https://teslabrowser.nixfred.com/
+   +---&gt; Cloudflare Workers Static Assets (Zero-Scroll Cockpit Shell + Start Page)
+   |
+   |  GET /api/proxy?url=&lt;target&gt;&amp;fw=&lt;preset&gt;&amp;theme=dark&amp;headers=&lt;b64&gt;
+   +---&gt; Worker Edge Proxy
+          1. Validate URL (scheme, SSRF IP/host blocklist, anti-loop check)
+          2. Enforce per-IP rate limit + response size cap
+          3. Fetch upstream with spoofed Tesla User-Agent + Sec-CH-UA + custom headers
+          4. Capture redirect chain + upstream response headers -&gt; stash metadata header
+          5. Strip X-Frame-Options, frame-ancestors CSP, Set-Cookie
+          6. If HTML: rewrite &lt;base&gt;, relative/absolute links/assets through /api/asset,
+             inject Tesla Bridge Shim (&lt;script&gt; at top of &lt;head&gt;)
+          7. Return same-origin HTML to Tesla viewport &lt;iframe&gt;
+   |
+   |  GET /api/inspect?url=&lt;target&gt;&amp;fw=&lt;preset&gt;
+   +---&gt; Returns JSON header trace (request headers sent, hops, final URL, response headers,
+         detected Tesla-specific signals like Vary: User-Agent or redirect to /tesla)
+      </pre>
+
+      <div class="callout">
+        <strong>Why Same-Origin Edge Proxying Unlocks Everything:</strong> Because proxied pages load from
+        <code>teslabrowser.nixfred.com/api/proxy</code>, the host cockpit and the injected Tesla Bridge Shim
+        communicate cleanly via <code>postMessage</code> across Chrome, Brave, and Firefox without CORS dead-ends.
+        That powers the Tap-Target Overlay, No-Hover Mode, Steering-Wheel MediaSession Bridge, Console Capture,
+        MCU2 Telemetry, Compatibility Scorecard, and PNG Screenshot Export.
+      </div>
+
+      <table>
+        <thead>
+          <tr>
+            <th>Route</th>
+            <th>Method</th>
+            <th>Purpose</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><code>/</code></td>
+            <td>GET</td>
+            <td>Serves the Tesla Browser Emulator cockpit app (supports query params for deep links).</td>
+          </tr>
+          <tr>
+            <td><code>/start</code></td>
+            <td>GET</td>
+            <td>Authentic built-in Tesla Browser Start Page / Speed Dial (default iframe content).</td>
+          </tr>
+          <tr>
+            <td><code>/api/proxy</code></td>
+            <td>GET, HEAD</td>
+            <td>Fetches target HTML with Tesla UA/Client-Hints, strips frame blockers, rewrites URLs, injects Tesla Bridge Shim.</td>
+          </tr>
+          <tr>
+            <td><code>/api/asset</code></td>
+            <td>GET, HEAD</td>
+            <td>Proxies CSS/JS/images/fonts/subresources with Tesla UA and rewrites CSS <code>url()</code> paths so stylesheets and screenshots render cleanly.</td>
+          </tr>
+          <tr>
+            <td><code>/api/inspect</code></td>
+            <td>GET</td>
+            <td>Lightweight JSON endpoint returning full redirect chain, request headers sent, upstream response headers, TLS/HTTP metadata, and UA-diff check (Tesla UA vs Desktop Chrome UA).</td>
+          </tr>
+          <tr>
+            <td><code>/api/health</code></td>
+            <td>GET</td>
+            <td>Returns Worker version, build SHA, and timestamp for uptime checks.</td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+
+    <!-- SECTION 3 -->
+    <section id="sec-3">
+      <h2><span class="sec-id">03</span>Hardware Profiles, Viewports &amp; Firmware Presets</h2>
+      <p>
+        Every profile models both the physical panel resolution and the <strong>usable in-car browser viewport</strong>
+        after subtracting Tesla's left driving visualization strip, top status bar, browser chrome, and bottom dock.
+        Note on accuracy: physical panel dimensions are exact hardware specs; usable browser viewport deductions
+        vary slightly across Tesla OS v11/v12/v13 releases and are labeled clearly in the UI (with manual custom
+        override available).
+      </p>
+
+      <table>
+        <thead>
+          <tr>
+            <th>ID</th>
+            <th>Vehicle &amp; MCU</th>
+            <th>Physical Panel</th>
+            <th>Driving Split Viewport</th>
+            <th>Parked Fullscreen Viewport</th>
+            <th>Perf Profile</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><code>m3-mcu2</code></td>
+            <td><strong>Model 3 / Y MCU2</strong><br/>Intel Atom (2018-2021) [Default]</td>
+            <td>15.0" Landscape<br/><code>1920 x 1200</code></td>
+            <td><code>1184 x 920</code><br/>(Right ~62% pane)</td>
+            <td><code>1920 x 1040</code><br/>(Theater: <code>1920 x 1200</code>)</td>
+            <td>Strict Atom budget<br/>30fps warn / low RAM</td>
+          </tr>
+          <tr>
+            <td><code>m3-mcu3</code></td>
+            <td><strong>Model 3 / Y MCU3</strong><br/>AMD Ryzen (2022+ / Highland)</td>
+            <td>15.4" Landscape<br/><code>1920 x 1200</code></td>
+            <td><code>1210 x 936</code><br/>(Right ~63% pane)</td>
+            <td><code>1920 x 1056</code></td>
+            <td>Modern Ryzen<br/>60fps budget</td>
+          </tr>
+          <tr>
+            <td><code>msx-refresh</code></td>
+            <td><strong>Model S / X Refresh</strong><br/>MCU3 AMD Ryzen (2021+)</td>
+            <td>17.0" Landscape<br/><code>2200 x 1300</code></td>
+            <td><code>1420 x 1020</code><br/>(Right ~65% pane)</td>
+            <td><code>2200 x 1140</code></td>
+            <td>Modern Ryzen<br/>High-res canvas</td>
+          </tr>
+          <tr>
+            <td><code>msx-legacy</code></td>
+            <td><strong>Model S / X Legacy</strong><br/>MCU1 / MCU2 Vertical</td>
+            <td>17.0" Portrait<br/><code>1200 x 1920</code></td>
+            <td><code>1200 x 840</code><br/>(Half-height card)</td>
+            <td><code>1200 x 1620</code><br/>(Expanded tall pane)</td>
+            <td>Strict Atom/Tegra<br/>Optional QtCarBrowser</td>
+          </tr>
+          <tr>
+            <td><code>cybertruck</code></td>
+            <td><strong>Cybertruck</strong><br/>MCU3 Angular UI (2024+)</td>
+            <td>18.5" Landscape<br/><code>2560 x 1440</code></td>
+            <td><code>1660 x 1140</code><br/>(Right ~65% pane)</td>
+            <td><code>2560 x 1280</code></td>
+            <td>Modern Ryzen<br/>Angular chrome</td>
+          </tr>
+          <tr>
+            <td><code>rear-screen</code></td>
+            <td><strong>Rear Passenger Display</strong><br/>Model S/X / Highland / CT</td>
+            <td>8.0" / 9.4" Landscape<br/><code>1280 x 800</code></td>
+            <td><code>1280 x 680</code><br/>(Always full-width)</td>
+            <td><code>1280 x 740</code></td>
+            <td>Compact touch UI<br/>Strict tap targets</td>
+          </tr>
+        </tbody>
+      </table>
+
+      <h3>Firmware &amp; User-Agent Presets</h3>
+      <table>
+        <thead>
+          <tr>
+            <th>Preset ID</th>
+            <th>Label</th>
+            <th>Spoofed <code>User-Agent</code> &amp; Client Hints</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><code>tesla-2026-mcu2</code></td>
+            <td>Tesla 2026.x (MCU2 Atom)</td>
+            <td><code>Mozilla/5.0 (X11; GNU/Linux) AppleWebKit/537.36 (KHTML, like Gecko) Chromium/114.0.5735.198 Chrome/114.0.5735.198 Safari/537.36 Tesla/2026.2.6-e4b91a0</code> + <code>Sec-CH-UA: "Chromium";v="114", "Tesla";v="2026"</code></td>
+          </tr>
+          <tr>
+            <td><code>tesla-2026-mcu3</code></td>
+            <td>Tesla 2026.x (MCU3 Ryzen)</td>
+            <td><code>Mozilla/5.0 (X11; GNU/Linux) AppleWebKit/537.36 (KHTML, like Gecko) Chromium/128.0.6613.137 Chrome/128.0.6613.137 Safari/537.36 Tesla/2026.8.1-9c2f104</code> + <code>Sec-CH-UA: "Chromium";v="128", "Tesla";v="2026"</code></td>
+          </tr>
+          <tr>
+            <td><code>tesla-2024</code></td>
+            <td>Tesla 2024.x (Holiday)</td>
+            <td><code>Mozilla/5.0 (X11; GNU/Linux) AppleWebKit/537.36 (KHTML, like Gecko) Chromium/111.0.5563.64 Chrome/111.0.5563.64 Safari/537.36 Tesla/2024.44.25-3a19d2</code> + <code>Sec-CH-UA: "Chromium";v="111", "Tesla";v="2024"</code></td>
+          </tr>
+          <tr>
+            <td><code>qtcarbrowser</code></td>
+            <td>Legacy QtCarBrowser (MCU1)</td>
+            <td><code>Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/534.34 (KHTML, like Gecko) QtCarBrowser Safari/534.34</code> (no <code>Sec-CH-UA</code>)</td>
+          </tr>
+          <tr>
+            <td><code>custom</code></td>
+            <td>Custom UA + Headers</td>
+            <td>User-editable <code>User-Agent</code> string + arbitrary safe custom header key/value rows (e.g., <code>Accept-Language</code>, <code>Sec-CH-UA</code>).</td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+
+    <!-- SECTION 4 -->
+    <section id="sec-4">
+      <h2><span class="sec-id">04</span>Single-Screen Cockpit UI &amp; Layout Contract</h2>
+      <div class="callout danger">
+        <strong>Hard UI Constraint (No Page Scrolls):</strong> The entire emulator shell MUST fit on a single
+        <code>100vw x 100dvh</code> screen with <code>overflow: hidden</code> on <code>html</code> and <code>body</code>.
+        Every primary control stays visible at once at <code>1600x1000</code> and <code>1920x1080</code>.
+        Only bounded sub-panels inside the right rail (Header Inspector rows, Scorecard findings, Console logs,
+        Bookmarks list) scroll in place inside fixed flex-bounded boxes.
+      </div>
+
+      <div class="wireframe">
+        <svg viewBox="0 0 1100 580" xmlns="http://www.w3.org/2000/svg" aria-label="Tesla Browser Emulator Cockpit Layout Wireframe">
+          <rect x="0" y="0" width="1100" height="580" rx="10" fill="#070a0f" stroke="#1e2a3d" stroke-width="2"/>
+          <!-- Top compact command strip -->
+          <rect x="12" y="12" width="1076" height="44" rx="7" fill="#0e131d" stroke="#2e415e"/>
+          <text x="26" y="39" fill="#ff6b81" font-family="monospace" font-size="13" font-weight="700">TESLA BROWSER</text>
+          <rect x="165" y="21" width="145" height="26" rx="5" fill="#121926" stroke="#22d3ee"/>
+          <text x="176" y="38" fill="#22d3ee" font-family="monospace" font-size="11">Model 3 MCU2 v</text>
+          <rect x="320" y="21" width="132" height="26" rx="5" fill="#121926" stroke="#2e415e"/>
+          <text x="331" y="38" fill="#e6edf7" font-family="monospace" font-size="11">Driving | Parked</text>
+          <rect x="462" y="21" width="102" height="26" rx="5" fill="#121926" stroke="#2e415e"/>
+          <text x="473" y="38" fill="#e6edf7" font-family="monospace" font-size="11">Day | Night</text>
+          <rect x="574" y="21" width="118" height="26" rx="5" fill="#121926" stroke="#34d399"/>
+          <text x="585" y="38" fill="#34d399" font-family="monospace" font-size="11">Proxy | Direct</text>
+          <rect x="702" y="21" width="90" height="26" rx="5" fill="#121926" stroke="#2e415e"/>
+          <text x="716" y="38" fill="#e6edf7" font-family="monospace" font-size="11">Compare</text>
+          <rect x="802" y="21" width="92" height="26" rx="5" fill="#121926" stroke="#2e415e"/>
+          <text x="815" y="38" fill="#e6edf7" font-family="monospace" font-size="11">PNG Shot</text>
+          <rect x="904" y="21" width="94" height="26" rx="5" fill="#121926" stroke="#a78bfa"/>
+          <text x="916" y="38" fill="#a78bfa" font-family="monospace" font-size="11">Copy Link</text>
+          <rect x="1008" y="21" width="70" height="26" rx="5" fill="#0a0f18" stroke="#34d399"/>
+          <text x="1020" y="38" fill="#34d399" font-family="monospace" font-size="11" font-weight="700">A 94</text>
+
+          <!-- Main Stage (Tesla Bezel) -->
+          <rect x="12" y="68" width="750" height="500" rx="14" fill="#0b0f17" stroke="#2e415e" stroke-width="2"/>
+          <!-- Inner Tesla Screen -->
+          <rect x="28" y="84" width="718" height="448" rx="10" fill="#111620" stroke="#3b4d6b"/>
+          <!-- Tesla Top Status Bar -->
+          <rect x="28" y="84" width="718" height="28" rx="8" fill="#151b26"/>
+          <text x="42" y="102" fill="#93a4bd" font-family="monospace" font-size="11">P R N D   68% 214 mi</text>
+          <text x="345" y="102" fill="#e6edf7" font-family="monospace" font-size="11">1:47 PM  64°F</text>
+          <text x="645" y="102" fill="#93a4bd" font-family="monospace" font-size="11">LTE  BT  Nix</text>
+
+          <!-- Left Driving Visualization Strip -->
+          <rect x="28" y="112" width="246" height="378" fill="#171e2b" stroke="#253247"/>
+          <text x="80" y="148" fill="#e6edf7" font-family="sans-serif" font-size="34" font-weight="700">0</text>
+          <text x="106" y="148" fill="#657690" font-family="monospace" font-size="11">MPH</text>
+          <rect x="102" y="200" width="96" height="175" rx="28" fill="#232f42" stroke="#485d7c" stroke-width="2"/>
+          <text x="118" y="294" fill="#93a4bd" font-family="monospace" font-size="11">MODEL 3</text>
+          <!-- Mini Media Player in Left Strip -->
+          <rect x="40" y="424" width="222" height="54" rx="7" fill="#0f1520" stroke="#2e415e"/>
+          <text x="52" y="444" fill="#22d3ee" font-family="monospace" font-size="10">NIX/FM - Synthwave Drive</text>
+          <text x="52" y="463" fill="#93a4bd" font-family="monospace" font-size="11">&lt;&lt;   ||   &gt;&gt;   MediaSession</text>
+
+          <!-- Right Browser Pane -->
+          <rect x="274" y="112" width="472" height="378" fill="#090d14" stroke="#22d3ee" stroke-dasharray="4 3"/>
+          <!-- Browser Address Bar -->
+          <rect x="282" y="120" width="456" height="30" rx="6" fill="#121926" stroke="#2e415e"/>
+          <text x="292" y="139" fill="#93a4bd" font-family="monospace" font-size="11">&lt; &gt; R  [lock] https://radio.nixfred.com</text>
+          <!-- Rendered Target Viewport -->
+          <text x="370" y="295" fill="#22d3ee" font-family="monospace" font-size="14">PROXIED TARGET IFRAME</text>
+          <text x="386" y="318" fill="#657690" font-family="monospace" font-size="11">1184 x 920 logical px (scaled)</text>
+          <text x="382" y="338" fill="#fbbf24" font-family="monospace" font-size="10">[Touch Cursor / Tap Overlay / Glare]</text>
+
+          <!-- Bottom Tesla Dock -->
+          <rect x="28" y="490" width="718" height="42" rx="8" fill="#0c1018" stroke="#253247"/>
+          <text x="48" y="516" fill="#93a4bd" font-family="monospace" font-size="11">[Car]  68°  [Nav] [Browser] [Radio] [Apps]  68°  [Vol]</text>
+          <!-- Viewport pixel readout beneath bezel -->
+          <text x="32" y="555" fill="#657690" font-family="monospace" font-size="11">Viewport: 1184x920 (Scale 64%) | UA: Tesla/2026.2.6 (MCU2 Atom) | Proxy: 200 OK -&gt; /tesla</text>
+
+          <!-- Right Dark-Cyber Control Rail -->
+          <rect x="774" y="68" width="314" height="500" rx="10" fill="#0e131d" stroke="#2e415e"/>
+          <!-- Steering Wheel Sim Widget -->
+          <rect x="786" y="80" width="290" height="84" rx="8" fill="#121926" stroke="#2e415e"/>
+          <text x="798" y="99" fill="#22d3ee" font-family="monospace" font-size="11" font-weight="700">STEERING WHEEL SIM</text>
+          <text x="798" y="122" fill="#e6edf7" font-family="monospace" font-size="11">[ &lt;&lt; Prev ] [ Play/Pause ] [ Next &gt;&gt; ]</text>
+          <text x="798" y="146" fill="#93a4bd" font-family="monospace" font-size="10">Vol -/+ | MediaSession live hook</text>
+
+          <!-- Audit Toggles Grid -->
+          <rect x="786" y="174" width="290" height="96" rx="8" fill="#121926" stroke="#2e415e"/>
+          <text x="798" y="193" fill="#22d3ee" font-family="monospace" font-size="11" font-weight="700">AUDIT &amp; MCU2 SIM</text>
+          <text x="798" y="215" fill="#e6edf7" font-family="monospace" font-size="10.5">[x] Touch Cursor   [x] No-Hover</text>
+          <text x="798" y="234" fill="#e6edf7" font-family="monospace" font-size="10.5">[ ] 60px Tap Audit [ ] Glare Wash</text>
+          <text x="798" y="253" fill="#fbbf24" font-family="monospace" font-size="10.5">[ ] Atom 30fps Lag [ ] Bezel Frame</text>
+
+          <!-- Tabbed In-Place Scrollable Inspector -->
+          <rect x="786" y="280" width="290" height="276" rx="8" fill="#121926" stroke="#2e415e"/>
+          <text x="798" y="299" fill="#22d3ee" font-family="monospace" font-size="10.5" font-weight="700">[Score] [Headers] [UA] [Console]</text>
+          <line x1="786" y1="308" x2="1076" y2="308" stroke="#1e2a3d"/>
+          <text x="798" y="328" fill="#34d399" font-family="monospace" font-size="11">PASS Viewport Fit (0px overflow)</text>
+          <text x="798" y="348" fill="#34d399" font-family="monospace" font-size="11">PASS Tesla UA Detected (/tesla)</text>
+          <text x="798" y="368" fill="#fbbf24" font-family="monospace" font-size="11">WARN 3 tap targets &lt; 48px</text>
+          <text x="798" y="388" fill="#34d399" font-family="monospace" font-size="11">PASS MediaSession active</text>
+          <text x="798" y="408" fill="#93a4bd" font-family="monospace" font-size="10.5">DOM: 412 nodes | Blurs: 0</text>
+          <text x="798" y="428" fill="#93a4bd" font-family="monospace" font-size="10.5">WebGL: None | Long tasks: 0</text>
+          <text x="798" y="544" fill="#657690" font-family="monospace" font-size="10">(Only this sub-panel scrolls in place)</text>
+        </svg>
+      </div>
+
+      <h3>Default Landing Experience (Tesla Speed Dial)</h3>
+      <p>
+        When opened with no <code>?url=</code> parameter, the virtual browser loads <code>/start</code>,
+        an authentic Tesla-style dark/light Start Page containing touch-sized bookmark tiles:
+      </p>
+      <div class="grid-3">
+        <div class="card">
+          <h4>Featured Tile</h4>
+          <p><strong>NIX/FM Tesla Cockpit</strong> (<code>https://radio.nixfred.com</code>) showcases live Tesla UA auto-routing and steering-wheel controls immediately.</p>
+        </div>
+        <div class="card">
+          <h4>Tesla Favorites</h4>
+          <p>A Better Routeplanner (<code>abetterrouteplanner.com</code>), PlugShare, YouTube, Plex, Weather.gov, Wikipedia, and Hacker News.</p>
+        </div>
+        <div class="card">
+          <h4>Quick Actions</h4>
+          <p>Inline URL input inside the start page, recently visited history (stored in <code>localStorage</code>), and one-click sample deep links.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 5 -->
+    <section id="sec-5">
+      <h2><span class="sec-id">05</span>Reverse Proxy &amp; Tesla Bridge Shim</h2>
+      <div class="grid-2">
+        <div class="card">
+          <h4>Edge Reverse Proxy (<code>/api/proxy</code>)</h4>
+          <ul>
+            <li><strong>Header Spoofing:</strong> Sends exact <code>User-Agent</code>, <code>Sec-CH-UA</code>, <code>Sec-CH-UA-Platform: "Linux"</code>, <code>Sec-CH-UA-Mobile: ?0</code>, plus any custom headers configured in the UA panel.</li>
+            <li><strong>Frame Unblocking:</strong> Removes <code>X-Frame-Options</code> and strips <code>frame-ancestors</code> directives from <code>Content-Security-Policy</code>.</li>
+            <li><strong>HTML Rewriting (HTMLRewriter):</strong> Uses Cloudflare's native streaming <code>HTMLRewriter</code> API to inject <code>&lt;base href="..."&gt;</code>, rewrite <code>src</code>/<code>href</code>/<code>srcset</code>/<code>action</code> where needed through <code>/api/asset</code> or <code>/api/proxy</code>, and inject the Tesla Bridge Shim as the first script in <code>&lt;head&gt;</code>.</li>
+            <li><strong>Redirect Tracking:</strong> Uses <code>redirect: "manual"</code> loop (max 5 hops) so the Inspector reports every <code>301/302/307/308</code> hop (e.g., <code>radio.nixfred.com/</code> -&gt; <code>/tesla</code>).</li>
+            <li><strong>Direct Iframe Fallback:</strong> One-click toggle switches the iframe directly to the raw target URL when testing localhost or iframe-friendly sites without proxying.</li>
+          </ul>
+        </div>
+        <div class="card">
+          <h4>Injected Tesla Bridge Shim</h4>
+          <ul>
+            <li><strong>Navigator Spoofing:</strong> Overrides <code>navigator.userAgent</code>, <code>navigator.platform</code> (<code>Linux x86_64</code>), <code>navigator.maxTouchPoints</code> (<code>10</code>), and <code>navigator.userAgentData</code> to match the selected MCU firmware.</li>
+            <li><strong>Color-Scheme Emulation:</strong> Applies Day/Night theme override so sites using <code>prefers-color-scheme</code> react live to the cockpit Day/Night toggle.</li>
+            <li><strong>MediaSession Hook:</strong> Wraps <code>navigator.mediaSession.setActionHandler</code> and <code>metadata</code> setter; forwards metadata updates up to the Tesla mini-player and triggers registered handlers when the user clicks the Steering-Wheel Simulator.</li>
+            <li><strong>Navigation Interception:</strong> Catches link clicks and SPA route changes, keeping browsing inside the proxy and syncing the virtual address bar + deep link URL.</li>
+            <li><strong>Audit &amp; Telemetry Reporter:</strong> Computes tap-target geometry, horizontal overflow, DOM count, <code>backdrop-filter</code> blurs, WebGL contexts, media codecs, console logs/errors, and long tasks, posting structured telemetry back to the host shell.</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 6 -->
+    <section id="sec-6">
+      <h2><span class="sec-id">06</span>Tesla Quirks, Dev Tools &amp; Power Features (v1)</h2>
+      <div class="grid-2">
+        <div class="card">
+          <h4>1. Authentic Tesla UI Frame</h4>
+          <p>
+            Pixel-crisp vector Tesla cockpit chrome with <strong>Driving Split-Screen</strong> (left car viz,
+            PRND gear bar, speed readout, mini media card) vs <strong>Parked Fullscreen</strong> (browser expands
+            across the full width), <strong>Day/Night</strong> theme switch, top status bar, bottom dock, and
+            Bezel On/Off toggle.
+          </p>
+        </div>
+        <div class="card">
+          <h4>2. UA / Header Inspector + Diff Check</h4>
+          <p>
+            Displays exact request headers sent, full redirect chain, and response headers returned.
+            Includes a one-click <strong>Desktop vs Tesla Diff</strong> check that fetches the URL with a standard
+            Chrome UA and a Tesla UA in parallel, highlighting whether the site adapted (status, final URL,
+            <code>Vary: User-Agent</code>, content length).
+          </p>
+        </div>
+        <div class="card">
+          <h4>3. Steering-Wheel Media Simulator</h4>
+          <p>
+            Interactive left/right scroll-wheel buttons (Prev Track, Play/Pause, Next Track, Vol Up/Down, Click)
+            plus keyboard shortcuts (<code>[</code>, <code>Space</code>, <code>]</code>). Fires real
+            <code>MediaSession</code> action callbacks and synthetic media <code>KeyboardEvent</code>s inside the
+            emulated page, with live Track/Artist/Artwork synced to the Tesla left-strip player.
+          </p>
+        </div>
+        <div class="card">
+          <h4>4. Automotive Touch &amp; UX Audit Tools</h4>
+          <ul>
+            <li><strong>Touch-Only Cursor:</strong> Replaces mouse pointer inside viewport with a 44px translucent finger-pad reticle.</li>
+            <li><strong>No-Hover Mode:</strong> Injects CSS disabling <code>:hover</code> state rules and highlights hover-dependent menus.</li>
+            <li><strong>60px Tap-Target Overlay:</strong> Outlines interactive elements on-screen: green (&ge;60px), amber (44-59px), red (&lt;44px).</li>
+            <li><strong>Daytime Glare Preview:</strong> Realistic angled glass reflection + sunlight wash filter to check contrast in bright daylight.</li>
+          </ul>
+        </div>
+        <div class="card">
+          <h4>5. MCU2 Intel Atom Constraint Simulator</h4>
+          <ul>
+            <li>Flags high DOM complexity (&gt;1,500 nodes), heavy CSS <code>backdrop-filter: blur()</code> layers, active WebGL contexts, oversized transfers (&gt;5 MB), and unsupported codecs (AV1/HEVC warnings on Atom).</li>
+            <li><strong>Atom Lag Mode:</strong> Optional toggle adds simulated 120ms touch-response latency and frame-pacing overlay so developers feel how sluggish heavy apps behave on a 2018 Intel Atom.</li>
+          </ul>
+        </div>
+        <div class="card">
+          <h4>6. Deep Links, PNG Export &amp; Compare Mode</h4>
+          <ul>
+            <li><strong>Shareable Deep Links:</strong> Full URL sync for <code>url</code>, <code>profile</code>, <code>mode</code>, <code>theme</code>, <code>proxy</code>, <code>fw</code>, <code>compare</code>, and <code>profile2</code>; copy button generates both <code>teslabrowser.nixfred.com</code> and short <code>tb.nixfred.com</code> links.</li>
+            <li><strong>One-Click PNG Export:</strong> Captures current view with toggle for <em>With Tesla Bezel</em> vs <em>Viewport Only</em> + optional metadata footer badge (Profile, Mode, Viewport px, Grade).</li>
+            <li><strong>Side-by-Side Compare:</strong> Splits the stage into two synchronized Tesla screens (presets: Driving vs Parked, Day vs Night, MCU2 Atom vs MCU3 Ryzen).</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 7 -->
+    <section id="sec-7">
+      <h2><span class="sec-id">07</span>Automated Tesla Compatibility Scorecard</h2>
+      <p>
+        Whenever a page finishes loading in Proxy mode, the shim and inspector compute an automated
+        <strong>0-100 Score (Grades A+ through F)</strong> across five automotive dimensions. Results render
+        in the Scorecard tab and can be copied as Markdown or JSON for bug reports.
+      </p>
+
+      <table>
+        <thead>
+          <tr>
+            <th>Category</th>
+            <th>Weight</th>
+            <th>Automated Checks</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>Viewport &amp; Fit</strong></td>
+            <td><code>25 pts</code></td>
+            <td>Zero horizontal overflow (<code>scrollWidth &lt;= clientWidth</code>), valid <code>viewport</code> meta tag, readable body text (&ge;14px at driving distance).</td>
+          </tr>
+          <tr>
+            <td><strong>Touch Ergonomics</strong></td>
+            <td><code>25 pts</code></td>
+            <td>Percentage of visible clickable targets meeting &ge;48px minimum and &ge;60px ideal automotive touch size; checks spacing between adjacent buttons.</td>
+          </tr>
+          <tr>
+            <td><strong>Tesla UA &amp; Caching</strong></td>
+            <td><code>15 pts</code></td>
+            <td>Loads cleanly under Tesla UA without 403/bot-block; checks for <code>Vary: User-Agent</code> when UA-routing is detected; verifies HTTPS and clean redirect chain.</td>
+          </tr>
+          <tr>
+            <td><strong>Media &amp; Controls</strong></td>
+            <td><code>15 pts</code></td>
+            <td>Checks <code>MediaSession</code> metadata/handlers if audio/video is present; flags codecs risky on MCU2 Atom (AV1/HEVC) vs safe H.264/MP3/AAC.</td>
+          </tr>
+          <tr>
+            <td><strong>MCU2 Atom Weight</strong></td>
+            <td><code>20 pts</code></td>
+            <td>DOM node count (&lt;1,500 ideal), CSS <code>backdrop-filter</code> count (&lt;3), JS long tasks (&gt;50ms), WebGL warning on MCU2, and initial HTML/asset weight.</td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+
+    <!-- SECTION 8 -->
+    <section id="sec-8">
+      <h2><span class="sec-id">08</span>Security, SSRF &amp; Public Proxy Abuse Guardrails</h2>
+      <p>
+        Because <code>teslabrowser.nixfred.com</code> is publicly accessible and proxies user-supplied URLs,
+        security is built into the Worker before any feature ships:
+      </p>
+      <div class="grid-2">
+        <div class="card">
+          <h4>SSRF &amp; Target Validation</h4>
+          <ul>
+            <li>Allow ONLY <code>http:</code> and <code>https:</code> schemes. Reject <code>file:</code>, <code>data:</code>, <code>javascript:</code>, <code>ftp:</code>, and credentials in URLs (<code>user:pass@</code>).</li>
+            <li>Block all private, loopback, link-local, carrier-grade NAT, Tailscale (<code>100.64.0.0/10</code>), IPv6 ULA/link-local (<code>fc00::/7</code>, <code>fe80::/10</code>, <code>::1</code>), and cloud metadata IPs (<code>169.254.169.254</code>).</li>
+            <li>Block private/internal hostnames (<code>localhost</code>, <code>*.local</code>, <code>*.internal</code>, <code>*.ts.net</code>, <code>*.home.arpa</code>).</li>
+            <li>Block recursive self-proxying (<code>teslabrowser.nixfred.com</code>, <code>tb.nixfred.com</code>, <code>*.workers.dev</code> self-loops).</li>
+            <li>Re-run full validation on EVERY redirect hop (max 5 redirects).</li>
+          </ul>
+        </div>
+        <div class="card">
+          <h4>Abuse Prevention &amp; Isolation</h4>
+          <ul>
+            <li><strong>Safe Methods Only:</strong> Proxy accepts <code>GET</code> and <code>HEAD</code> only in v1 (prevents POST spam/credential phishing relay).</li>
+            <li><strong>Cookie &amp; Auth Stripping:</strong> Strips inbound <code>Cookie</code>/<code>Authorization</code> and outbound <code>Set-Cookie</code> headers so no session bleeds across visitors.</li>
+            <li><strong>Size &amp; Timeout Caps:</strong> Max HTML body 5 MB, max asset body 10 MB, upstream fetch timeout 12 seconds.</li>
+            <li><strong>Rate Limiting:</strong> Cloudflare Rate Limiting rule + per-IP Worker guard (e.g., 60 proxy page loads / minute per IP, 300 asset requests / minute per IP).</li>
+            <li><strong>Sandbox &amp; Crawl Hygiene:</strong> Proxied iframe runs with tight <code>sandbox</code> attributes (no top-level navigation escape, no downloads), and proxy responses emit <code>X-Robots-Tag: noindex, nofollow</code>.</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 9 -->
+    <section id="sec-9">
+      <h2><span class="sec-id">09</span>Cross-Browser Compatibility Matrix</h2>
+      <p>
+        All core workflows MUST be verified on <strong>Chrome, Brave, and Firefox</strong> (desktop Linux/macOS/Windows)
+        without requiring any browser extension or flag.
+      </p>
+      <table>
+        <thead>
+          <tr>
+            <th>Capability</th>
+            <th>Chrome / Brave (Chromium)</th>
+            <th>Firefox (Gecko)</th>
+            <th>Fallback / Note</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>Cockpit Layout &amp; Scaling</td>
+            <td>Full support</td>
+            <td>Full support</td>
+            <td>Standard CSS Grid + <code>ResizeObserver</code> + <code>transform: scale()</code>; zero Chromium-only CSS.</td>
+          </tr>
+          <tr>
+            <td>Edge Proxy + UA Spoofing</td>
+            <td>Full support</td>
+            <td>Full support</td>
+            <td>Server-side Worker headers + shim JS override work identically across all browsers.</td>
+          </tr>
+          <tr>
+            <td><code>navigator.userAgentData</code></td>
+            <td>Shim overrides cleanly</td>
+            <td>Shim polyfills object</td>
+            <td>Firefox lacks native UA-CH; shim defines <code>navigator.userAgentData</code> so Tesla JS checks pass in Firefox too.</td>
+          </tr>
+          <tr>
+            <td>Steering-Wheel MediaSession</td>
+            <td>Full support</td>
+            <td>Full support</td>
+            <td>Shim intercepts <code>navigator.mediaSession</code> directly inside iframe; works regardless of OS media-key quirks.</td>
+          </tr>
+          <tr>
+            <td>PNG Screenshot Export</td>
+            <td>Full support</td>
+            <td>Full support</td>
+            <td>Uses SVG/Canvas compositing over same-origin proxied DOM + vector bezel canvas; cross-origin tainted images are auto-routed via <code>/api/asset</code> to stay canvas-clean.</td>
+          </tr>
+          <tr>
+            <td>Brave Shields Compatibility</td>
+            <td>Verified</td>
+            <td>N/A</td>
+            <td>No third-party trackers, no fingerprinting APIs, same-origin proxy endpoints so Brave Shields never breaks the app.</td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+
+    <!-- SECTION 10 -->
+    <section id="sec-10">
+      <h2><span class="sec-id">10</span>Build Phases, Repo Layout &amp; Acceptance Criteria</h2>
+
+      <h3>Repository Structure</h3>
+      <pre>
+/home/pi/nas/Projects/tesla.browser.emulator/
+├── PRD.html                      # This locked Product Requirements Document
+├── package.json                  # Bun scripts (dev, build, test, deploy)
+├── tsconfig.json                 # Strict TypeScript config
+├── wrangler.toml                 # Cloudflare Workers + Static Assets + domain routes
+├── src/
+│   ├── worker/
+│   │   ├── index.ts              # Main Worker router + tb.nixfred.com 301 redirect
+│   │   ├── proxy.ts              # /api/proxy &amp; /api/asset with HTMLRewriter
+│   │   ├── inspect.ts            # /api/inspect + Desktop vs Tesla UA diff engine
+│   │   ├── security.ts           # SSRF validator, IP/host blocklists, rate limiter
+│   │   └── profiles.ts           # Shared hardware profiles &amp; UA/firmware presets
+│   ├── shim/
+│   │   └── tesla-bridge.ts       # Injected same-origin shim (UA, MediaSession, Audits, Telemetry)
+│   └── web/
+│       ├── index.html            # Zero-scroll cockpit shell
+│       ├── start.html            # Authentic Tesla Browser Start Page / Speed Dial
+│       ├── styles/cockpit.css    # Dark-cyber rail + authentic Tesla Day/Night UI chrome
+│       └── app/
+│           ├── main.ts           # State store + URL deep-link sync
+│           ├── stage.ts          # Scaling engine + Driving/Parked + Compare mode
+│           ├── wheel-sim.ts      # Steering-wheel media simulator
+│           ├── inspector.ts      # Scorecard, Headers, UA customizer, Console tabs
+│           └── screenshot.ts     # One-click PNG exporter (with/without bezel)
+└── tests/
+    ├── security.test.ts          # SSRF, redirect-hop, self-loop, header-stripping unit tests
+    ├── proxy.test.ts             # HTMLRewriter, UA injection, Start Page &amp; inspect tests
+    └── smoke.spec.ts             # End-to-end verification (1600x1000 &amp; 1920x1080 zero-scroll check)
+      </pre>
+
+      <h3>Phased Delivery Plan</h3>
+      <div class="grid-2">
+        <div class="card">
+          <h4>Phase 1: Worker Core, Security &amp; Proxy</h4>
+          <p>Scaffold Bun + TypeScript + Wrangler repo, implement SSRF/abuse guardrails, <code>/api/proxy</code>, <code>/api/asset</code>, <code>/api/inspect</code>, <code>tb.nixfred.com</code> 301 redirect, and full unit test suite.</p>
+        </div>
+        <div class="card">
+          <h4>Phase 2: Zero-Scroll Cockpit &amp; All 6 Profiles</h4>
+          <p>Build authentic Tesla UI chrome (Driving split-screen, Parked fullscreen, Day/Night), all 6 vehicle/MCU profiles, Start Page Speed Dial, and URL deep-link state sync.</p>
+        </div>
+        <div class="card">
+          <h4>Phase 3: Shim, Steering Wheel, Audits &amp; Scorecard</h4>
+          <p>Ship Tesla Bridge Shim, Steering-Wheel MediaSession simulator, Touch/No-Hover/60px Tap-Target/Glare overlays, MCU2 Atom lag/constraint telemetry, and automated Compatibility Scorecard.</p>
+        </div>
+        <div class="card">
+          <h4>Phase 4: Compare Mode, PNG Export &amp; Cloudflare Deploy</h4>
+          <p>Add Side-by-Side Compare mode, PNG screenshot export (with/without bezel), verify zero-scroll layout and <code>radio.nixfred.com</code> auto-routing across Chrome/Brave/Firefox, publish GitHub repo, and deploy live to Cloudflare.</p>
+        </div>
+      </div>
+
+      <h3>v1 Acceptance Criteria</h3>
+      <ul class="checklist">
+        <li><span class="chk-tag">AC-01</span>Loading <code>https://teslabrowser.nixfred.com/?url=https://radio.nixfred.com&amp;profile=m3-mcu2</code> automatically triggers NIX/FM's Tesla UA cockpit detection and renders inside the Model 3 MCU2 split-screen frame.</li>
+        <li><span class="chk-tag">AC-02</span><code>https://tb.nixfred.com/?url=https://radio.nixfred.com</code> returns HTTP <code>301</code> to <code>https://teslabrowser.nixfred.com/?url=https://radio.nixfred.com</code> preserving all query params.</li>
+        <li><span class="chk-tag">AC-03</span>Zero page scrollbars appear at <code>1600x1000</code> and <code>1920x1080</code> in Chrome, Brave, and Firefox; every primary control is visible at once.</li>
+        <li><span class="chk-tag">AC-04</span>All 6 hardware profiles (Model 3/Y MCU2, Model 3/Y MCU3, Model S/X Refresh, Model S/X Legacy Vertical, Cybertruck, Rear Screen) switch cleanly with accurate aspect ratios, Driving/Parked viewports, and Day/Night themes.</li>
+        <li><span class="chk-tag">AC-05</span>Steering-wheel Prev/Next/Play-Pause triggers live track changes via <code>MediaSession</code> on <code>radio.nixfred.com</code> and updates the left-strip mini player.</li>
+        <li><span class="chk-tag">AC-06</span>SSRF test suite proves private IPs (<code>10.x</code>, <code>127.x</code>, <code>100.64.x</code>, <code>169.254.169.254</code>, <code>::1</code>), <code>*.ts.net</code>, and self-loops are rejected with HTTP <code>403</code>, including across redirect hops.</li>
+        <li><span class="chk-tag">AC-07</span>Compatibility Scorecard generates an A-F grade with pass/warn/fail items, PNG Export downloads a crisp screenshot (bezel on and bezel off), and Side-by-Side Compare renders two synchronized screens cleanly.</li>
+      </ul>
+    </section>
+  </main>
+</div>
+
+<script id="prd-state" type="application/json">
+{
+  "schema": "nixfred.prd.v1",
+  "project": "tesla-browser-emulator",
+  "version": "1.0.0",
+  "date": "2026-12-04",
+  "status": "locked-for-approval",
+  "owner": {
+    "publicName": "Nix",
+    "handle": "@nixfred",
+    "site": "https://nixfred.com",
+    "repo": "https://github.com/nixfred/tesla-browser-emulator",
+    "license": "MIT"
+  },
+  "domains": {
+    "canonical": "https://teslabrowser.nixfred.com",
+    "shortRedirect": "https://tb.nixfred.com"
+  },
+  "hosting": {
+    "platform": "Cloudflare Workers + Static Assets",
+    "devRuntime": "Bun + TypeScript",
+    "deployTool": "wrangler"
+  },
+  "targetBrowsers": ["Chrome", "Brave", "Firefox"],
+  "uiConstraints": {
+    "noPageScroll": true,
+    "verifiedViewports": ["1600x1000", "1920x1080"],
+    "shellStyle": "Authentic Tesla touchscreen + compact dark-cyber control rail"
+  },
+  "profiles": [
+    {"id": "m3-mcu2", "name": "Model 3/Y MCU2 (Intel Atom)", "panel": [1920, 1200], "driving": [1184, 920], "parked": [1920, 1040], "default": true},
+    {"id": "m3-mcu3", "name": "Model 3/Y MCU3 (AMD Ryzen)", "panel": [1920, 1200], "driving": [1210, 936], "parked": [1920, 1056]},
+    {"id": "msx-refresh", "name": "Model S/X Refresh (17in)", "panel": [2200, 1300], "driving": [1420, 1020], "parked": [2200, 1140]},
+    {"id": "msx-legacy", "name": "Model S/X Legacy Vertical (17in)", "panel": [1200, 1920], "driving": [1200, 840], "parked": [1200, 1620]},
+    {"id": "cybertruck", "name": "Cybertruck (18.5in)", "panel": [2560, 1440], "driving": [1660, 1140], "parked": [2560, 1280]},
+    {"id": "rear-screen", "name": "Rear Passenger Display", "panel": [1280, 800], "driving": [1280, 680], "parked": [1280, 740]}
+  ],
+  "v1Features": [
+    "cloudflare-edge-reverse-proxy",
+    "direct-iframe-toggle",
+    "authentic-tesla-ui-chrome-driving-and-parked",
+    "day-night-theme-emulation",
+    "tesla-speed-dial-start-page",
+    "ua-sec-ch-ua-spoofer-and-custom-headers",
+    "header-inspector-and-desktop-vs-tesla-diff",
+    "steering-wheel-mediasession-simulator",
+    "touch-cursor-and-no-hover-mode",
+    "60px-tap-target-overlay",
+    "daytime-glare-contrast-preview",
+    "mcu2-atom-constraint-warnings-and-lag-sim",
+    "auto-tesla-compatibility-scorecard",
+    "shareable-deep-links",
+    "png-screenshot-export-with-or-without-bezel",
+    "side-by-side-compare-mode"
+  ],
+  "security": {
+    "allowedSchemes": ["http", "https"],
+    "allowedMethods": ["GET", "HEAD"],
+    "ssrfBlockPrivateRanges": true,
+    "stripCookiesAndAuth": true,
+    "maxRedirects": 5,
+    "maxHtmlBytes": 5242880,
+    "maxAssetBytes": 10485760,
+    "xRobotsTag": "noindex, nofollow"
+  }
+}
+</script>
+</body>
+</html>

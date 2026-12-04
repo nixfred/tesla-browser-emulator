@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Tesla Browser Emulator — teslabrowser.nixfred.com</title>
+<meta name="description" content="Browser-native Tesla in-car web emulator and developer audit workbench by Nix (@nixfred). Test any website across MCU2 Atom and MCU3 Ryzen profiles in Chrome, Brave, or Firefox." />
+<link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+<link rel="stylesheet" href="/styles/cockpit.css" />
+</head>
+<body>
+  <div class="cockpit-shell" id="cockpitShell">
+    <!-- TOP COMPACT COMMAND STRIP (46px fixed) -->
+    <header class="topbar">
+      <div class="topbar-left">
+        <button class="brand-btn" id="aboutBtn" type="button" title="About Tesla Browser Emulator (Built by Nix)">
+          <span class="brand-dot"></span>
+          <span class="brand-word">TESLA BROWSER</span>
+        </button>
+
+        <select id="profileSelect" class="ctrl-select" aria-label="Tesla Hardware Profile" title="Select Tesla Vehicle &amp; MCU Profile"></select>
+
+        <div class="seg-group" role="group" aria-label="Driving or Parked Mode">
+          <button type="button" class="seg-btn active" data-mode="driving" id="modeDrivingBtn" title="Driving Split-Screen Viewport">Driving</button>
+          <button type="button" class="seg-btn" data-mode="parked" id="modeParkedBtn" title="Parked Fullscreen Viewport">Parked</button>
+        </div>
+
+        <div class="seg-group" role="group" aria-label="Day or Night Theme">
+          <button type="button" class="seg-btn active" data-theme="dark" id="themeDarkBtn" title="Tesla Night Theme">Night</button>
+          <button type="button" class="seg-btn" data-theme="light" id="themeLightBtn" title="Tesla Day Theme">Day</button>
+        </div>
+
+        <div class="seg-group" role="group" aria-label="Proxy or Direct Iframe Mode">
+          <button type="button" class="seg-btn active" data-transport="proxy" id="modeProxyBtn" title="Cloudflare Edge Proxy (UA Spoof + Shim + Scorecard)">Proxy</button>
+          <button type="button" class="seg-btn" data-transport="direct" id="modeDirectBtn" title="Direct Iframe (No Proxy — for localhost / iframe-friendly sites)">Direct</button>
+        </div>
+      </div>
+
+      <div class="topbar-right">
+        <button type="button" class="act-btn" id="compareBtn" title="Side-by-Side Synchronized Compare Mode">Compare</button>
+
+        <div class="popover-anchor">
+          <button type="button" class="act-btn" id="pngBtn" title="Export Crisp PNG Screenshot">PNG Shot</button>
+          <div class="mini-popover hidden" id="pngPopover">
+            <div class="pop-title">PNG SCREENSHOT EXPORT</div>
+            <label class="pop-check"><input type="checkbox" id="pngIncludeBezel" checked /> Include Tesla Bezel</label>
+            <label class="pop-check"><input type="checkbox" id="pngIncludeBadge" checked /> Include Metadata Badge</label>
+            <button type="button" class="pop-primary" id="pngDownloadBtn">Download PNG</button>
+          </div>
+        </div>
+
+        <div class="popover-anchor">
+          <button type="button" class="act-btn accent-purple" id="copyLinkBtn" title="Copy Shareable Deep Link">Copy Link</button>
+          <div class="mini-popover hidden" id="linkPopover">
+            <div class="pop-title">SHAREABLE DEEP LINK</div>
+            <button type="button" class="pop-primary" id="copyCanonicalBtn">Copy teslabrowser.nixfred.com</button>
+            <button type="button" class="pop-secondary" id="copyShortBtn">Copy short tb.nixfred.com</button>
+          </div>
+        </div>
+
+        <button type="button" class="grade-pill" id="gradePill" title="Tesla Compatibility Grade (Click to open Scorecard)">
+          <span id="gradeLetter">--</span>
+          <span id="gradeScore">--</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- MAIN 2-COLUMN WORKSPACE (Zero Page Scroll) -->
+    <div class="workspace">
+      <!-- LEFT / CENTER TESLA STAGE -->
+      <section class="stage-col">
+        <!-- Compare Controls Strip (visible only in Compare mode) -->
+        <div class="compare-bar hidden" id="compareBar">
+          <span class="cmp-label">COMPARE</span>
+          <div class="seg-group compact">
+            <button type="button" class="seg-btn active" data-cmp-preset="driving-parked">Driving vs Parked</button>
+            <button type="button" class="seg-btn" data-cmp-preset="day-night">Day vs Night</button>
+            <button type="button" class="seg-btn" data-cmp-preset="mcu2-mcu3">MCU2 Atom vs MCU3 Ryzen</button>
+          </div>
+          <label class="cmp-p2-wrap">
+            <span>Pane 2:</span>
+            <select id="profile2Select" class="ctrl-select compact" aria-label="Second Compare Profile"></select>
+          </label>
+        </div>
+
+        <!-- Scaled Tesla Screen Viewport Canvas -->
+        <div class="stage-canvas" id="stageCanvas"></div>
+
+        <!-- Bottom Telemetry & Non-Affiliation Strip -->
+        <footer class="stage-footer">
+          <div class="footer-telemetry" id="stageTelemetry">Viewport: 1184×920 | UA: Tesla/2026.2.6 (MCU2 Atom) | Start Page</div>
+          <div class="footer-brand">
+            Built by <a href="https://nixfred.com" target="_blank" rel="noopener">Nix (@nixfred)</a> ·
+            Independent tool, not affiliated with Tesla, Inc. ·
+            <a href="https://github.com/nixfred/tesla-browser-emulator" target="_blank" rel="noopener">MIT</a>
+          </div>
+        </footer>
+      </section>
+
+      <!-- RIGHT DARK-CYBER CONTROL RAIL -->
+      <aside class="control-rail">
+        <!-- 1. Steering Wheel Media Simulator -->
+        <div class="rail-card wheel-card">
+          <div class="card-head">
+            <span class="card-title">STEERING WHEEL SIM</span>
+            <span class="status-chip" id="mediaSessionChip">Standby</span>
+          </div>
+          <div class="wheel-row">
+            <button type="button" class="wheel-btn" data-wheel="previoustrack" title="Previous Track / Channel ([)">&laquo; Prev</button>
+            <button type="button" class="wheel-btn primary" data-wheel="playpause" id="wheelPlayBtn" title="Play / Pause (Space)">Play / Pause</button>
+            <button type="button" class="wheel-btn" data-wheel="nexttrack" title="Next Track / Channel (])">Next &raquo;</button>
+          </div>
+          <div class="wheel-subrow">
+            <div class="vol-group">
+              <button type="button" class="vol-btn" data-wheel="voldown" title="Volume Down">Vol &minus;</button>
+              <span class="vol-val" id="wheelVolReadout">80%</span>
+              <button type="button" class="vol-btn" data-wheel="volup" title="Volume Up">Vol +</button>
+              <button type="button" class="vol-btn" data-wheel="click" title="Scroll Wheel Click">Click</button>
+            </div>
+            <span class="key-hint">[ &middot; Space &middot; ]</span>
+          </div>
+        </div>
+
+        <!-- 2. Automotive Audit & MCU2 Sim Toggles -->
+        <div class="rail-card audit-card">
+          <div class="card-head">
+            <span class="card-title">AUDIT &amp; MCU2 SIM</span>
+            <span class="card-sub" id="auditSummaryChip">Atom Guard</span>
+          </div>
+          <div class="toggle-grid">
+            <button type="button" class="tog-btn on" data-audit="touchCursor" id="togTouchCursor" title="44px finger reticle inside viewport"><span class="led"></span>Touch Cursor</button>
+            <button type="button" class="tog-btn on" data-audit="noHover" id="togNoHover" title="Disable CSS :hover states"><span class="led"></span>No-Hover</button>
+            <button type="button" class="tog-btn" data-audit="tapAudit" id="togTapAudit" title="Outline targets: Green >=60px, Amber 44-59px, Red <44px"><span class="led"></span>60px Tap Audit</button>
+            <button type="button" class="tog-btn" data-audit="glare" id="togGlare" title="Daytime sunlight &amp; glass reflection preview"><span class="led"></span>Glare Wash</button>
+            <button type="button" class="tog-btn warn" data-audit="atomLag" id="togAtomLag" title="Simulate 120ms Intel Atom touch latency &amp; 30fps HUD"><span class="led"></span>Atom 30fps Lag</button>
+            <button type="button" class="tog-btn on" data-audit="bezel" id="togBezel" title="Show/Hide physical Tesla touchscreen bezel"><span class="led"></span>Bezel Frame</button>
+          </div>
+        </div>
+
+        <!-- 3. Tabbed In-Place Scrollable Inspector (ONLY scroller on page) -->
+        <div class="rail-card inspector-card">
+          <div class="tab-bar" role="tablist">
+            <button type="button" class="tab-btn active" data-tab="score" role="tab" aria-selected="true">Score</button>
+            <button type="button" class="tab-btn" data-tab="headers" role="tab" aria-selected="false">Headers</button>
+            <button type="button" class="tab-btn" data-tab="ua" role="tab" aria-selected="false">UA / Hdr</button>
+            <button type="button" class="tab-btn" data-tab="console" role="tab" aria-selected="false">Console <span class="tab-count" id="consoleCount">0</span></button>
+          </div>
+          <div class="inspector-body" id="inspectorBody">
+            <!-- Populated dynamically by src/web/app/inspector.ts -->
+          </div>
+        </div>
+      </aside>
+    </div>
+  </div>
+
+  <!-- Compact About / Non-Affiliation Modal -->
+  <div class="modal-backdrop hidden" id="aboutModal">
+    <div class="modal-box">
+      <div class="modal-head">
+        <span>Tesla Browser Emulator v1.0</span>
+        <button type="button" class="icon-close" id="closeAboutBtn" aria-label="Close">&times;</button>
+      </div>
+      <p>
+        A browser-native Tesla in-car touchscreen emulator and automotive web audit workbench built by
+        <strong>Nix</strong> (<a href="https://nixfred.com" target="_blank" rel="noopener">nixfred.com</a> /
+        <a href="https://x.com/nixfred" target="_blank" rel="noopener">@nixfred</a>).
+      </p>
+      <p>
+        Runs 100% on Cloudflare Workers + Static Assets with zero extensions required across Chrome, Brave, and Firefox.
+        All source is open-source under the MIT License at
+        <a href="https://github.com/nixfred/tesla-browser-emulator" target="_blank" rel="noopener">github.com/nixfred/tesla-browser-emulator</a>.
+      </p>
+      <div class="modal-disclaimer">
+        Independent developer tool by Nix. Not affiliated with, endorsed by, or sponsored by Tesla, Inc.
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Banner -->
+  <div class="toast hidden" id="toastEl"></div>
+
+  <script src="/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,447 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Tesla Browser — Start Page</title>
+<style>
+  :root {
+    --bg: #0c0f15;
+    --surface: #151b26;
+    --surface-hover: #1d2534;
+    --border: #263247;
+    --text: #eef3fb;
+    --muted: #8ea0ba;
+    --dim: #5e708b;
+    --accent: #22d3ee;
+    --red: #e31937;
+    --green: #34d399;
+    --input-bg: #0a0d12;
+  }
+  html[data-theme="light"] {
+    --bg: #eef1f5;
+    --surface: #ffffff;
+    --surface-hover: #f5f7fb;
+    --border: #d5dce6;
+    --text: #121721;
+    --muted: #526075;
+    --dim: #78869b;
+    --accent: #0284c7;
+    --red: #d91430;
+    --green: #059669;
+    --input-bg: #f8fafc;
+  }
+
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    padding: 0;
+    min-height: 100%;
+    background: var(--bg);
+    color: var(--text);
+    font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .wrap {
+    max-width: 1020px;
+    margin: 0 auto;
+    padding: 28px 28px 36px;
+  }
+
+  .header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    margin-bottom: 20px;
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .brand-dot {
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    background: var(--red);
+    box-shadow: 0 0 12px rgba(227, 25, 55, 0.7);
+  }
+  .brand h1 {
+    margin: 0;
+    font-size: 22px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+  }
+  .brand-sub {
+    font-size: 13px;
+    color: var(--muted);
+  }
+  .pill {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 11.5px;
+    padding: 5px 10px;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--accent);
+  }
+
+  .url-form {
+    display: flex;
+    gap: 10px;
+    margin-bottom: 24px;
+  }
+  .url-form input {
+    flex: 1;
+    height: 54px;
+    padding: 0 18px;
+    border-radius: 12px;
+    border: 1px solid var(--border);
+    background: var(--input-bg);
+    color: var(--text);
+    font-size: 16px;
+    outline: none;
+  }
+  .url-form input:focus {
+    border-color: var(--accent);
+  }
+  .url-form button {
+    min-width: 108px;
+    height: 54px;
+    border-radius: 12px;
+    border: none;
+    background: var(--red);
+    color: #fff;
+    font-size: 15px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .url-form button:hover {
+    filter: brightness(1.08);
+  }
+
+  .section-label {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--dim);
+    margin: 0 0 10px;
+  }
+
+  .featured {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 18px;
+    width: 100%;
+    text-align: left;
+    padding: 18px 20px;
+    margin-bottom: 22px;
+    border-radius: 14px;
+    border: 1px solid rgba(34, 211, 238, 0.45);
+    background: linear-gradient(125deg, rgba(227, 25, 55, 0.16), rgba(34, 211, 238, 0.12) 60%, var(--surface));
+    color: var(--text);
+    cursor: pointer;
+    min-height: 82px;
+  }
+  .featured:hover {
+    border-color: var(--accent);
+  }
+  .feat-left {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+  }
+  .feat-icon {
+    width: 56px;
+    height: 56px;
+    border-radius: 12px;
+    background: #070a0f;
+    border: 1px solid rgba(227, 25, 55, 0.55);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: ui-monospace, monospace;
+    font-size: 13px;
+    font-weight: 800;
+    color: #ff6b81;
+    flex-shrink: 0;
+  }
+  .feat-title {
+    font-size: 17px;
+    font-weight: 700;
+    margin-bottom: 3px;
+  }
+  .feat-desc {
+    font-size: 13.5px;
+    color: var(--muted);
+  }
+  .feat-cta {
+    font-family: ui-monospace, monospace;
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--accent);
+    padding: 10px 14px;
+    border-radius: 8px;
+    border: 1px solid rgba(34, 211, 238, 0.4);
+    background: rgba(34, 211, 238, 0.08);
+    white-space: nowrap;
+  }
+
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(205px, 1fr));
+    gap: 12px;
+    margin-bottom: 22px;
+  }
+  .tile {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-height: 68px;
+    padding: 12px 14px;
+    border-radius: 12px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--text);
+    text-align: left;
+    cursor: pointer;
+  }
+  .tile:hover {
+    background: var(--surface-hover);
+    border-color: var(--accent);
+  }
+  .tile-badge {
+    width: 42px;
+    height: 42px;
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: ui-monospace, monospace;
+    font-size: 13px;
+    font-weight: 800;
+    color: #fff;
+    flex-shrink: 0;
+  }
+  .tile-name {
+    font-size: 14.5px;
+    font-weight: 600;
+    line-height: 1.2;
+  }
+  .tile-host {
+    font-family: ui-monospace, monospace;
+    font-size: 11px;
+    color: var(--muted);
+    margin-top: 2px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .bottom-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+  }
+  .panel {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 14px 16px;
+  }
+  .chip-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .chip {
+    min-height: 42px;
+    padding: 8px 12px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: var(--input-bg);
+    color: var(--text);
+    font-size: 13px;
+    cursor: pointer;
+  }
+  .chip:hover {
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+  .empty {
+    font-size: 13px;
+    color: var(--dim);
+  }
+  @media (max-width: 720px) {
+    .bottom-row { grid-template-columns: 1fr; }
+    .featured { flex-direction: column; align-items: flex-start; }
+  }
+</style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="header">
+      <div class="brand">
+        <span class="brand-dot"></span>
+        <div>
+          <h1>Tesla Browser Speed Dial</h1>
+          <div class="brand-sub">Touch-sized quick launch &amp; automotive test targets</div>
+        </div>
+      </div>
+      <div class="pill">Ready · Touch 60px+</div>
+    </div>
+
+    <form class="url-form" id="startForm">
+      <input id="startUrlInput" type="text" placeholder="Enter any public URL (e.g. radio.nixfred.com, weather.gov, wikipedia.org)" autocomplete="off" spellcheck="false" />
+      <button type="submit">Load URL</button>
+    </form>
+
+    <div class="section-label">Featured Live Tesla Cockpit Target</div>
+    <button class="featured" type="button" data-url="https://radio.nixfred.com">
+      <div class="feat-left">
+        <div class="feat-icon">NIX/FM</div>
+        <div>
+          <div class="feat-title">NIX/FM 2.0 — Tesla In-Car Cockpit</div>
+          <div class="feat-desc">Live Tesla User-Agent auto-routing, Day/Night themes, and Steering-Wheel MediaSession channel switching.</div>
+        </div>
+      </div>
+      <div class="feat-cta">LAUNCH &rarr;</div>
+    </button>
+
+    <div class="section-label">Tesla Favorites</div>
+    <div class="grid">
+      <button class="tile" type="button" data-url="https://abetterrouteplanner.com">
+        <div class="tile-badge" style="background:#0284c7">ABRP</div>
+        <div><div class="tile-name">A Better Routeplanner</div><div class="tile-host">abetterrouteplanner.com</div></div>
+      </button>
+      <button class="tile" type="button" data-url="https://www.plugshare.com">
+        <div class="tile-badge" style="background:#059669">PS</div>
+        <div><div class="tile-name">PlugShare</div><div class="tile-host">plugshare.com</div></div>
+      </button>
+      <button class="tile" type="button" data-url="https://www.youtube.com">
+        <div class="tile-badge" style="background:#dc2626">YT</div>
+        <div><div class="tile-name">YouTube</div><div class="tile-host">youtube.com</div></div>
+      </button>
+      <button class="tile" type="button" data-url="https://app.plex.tv">
+        <div class="tile-badge" style="background:#d97706">PX</div>
+        <div><div class="tile-name">Plex</div><div class="tile-host">app.plex.tv</div></div>
+      </button>
+      <button class="tile" type="button" data-url="https://www.weather.gov">
+        <div class="tile-badge" style="background:#2563eb">WX</div>
+        <div><div class="tile-name">Weather.gov</div><div class="tile-host">weather.gov</div></div>
+      </button>
+      <button class="tile" type="button" data-url="https://en.wikipedia.org/wiki/Tesla_Model_3">
+        <div class="tile-badge" style="background:#475569">W</div>
+        <div><div class="tile-name">Wikipedia</div><div class="tile-host">en.wikipedia.org</div></div>
+      </button>
+      <button class="tile" type="button" data-url="https://news.ycombinator.com">
+        <div class="tile-badge" style="background:#ea580c">HN</div>
+        <div><div class="tile-name">Hacker News</div><div class="tile-host">news.ycombinator.com</div></div>
+      </button>
+      <button class="tile" type="button" data-url="https://example.com">
+        <div class="tile-badge" style="background:#7c3aed">EX</div>
+        <div><div class="tile-name">Example.com</div><div class="tile-host">Baseline UA &amp; fit test</div></div>
+      </button>
+    </div>
+
+    <div class="bottom-row">
+      <div class="panel">
+        <div class="section-label">Recently Visited</div>
+        <div class="chip-list" id="recentList">
+          <span class="empty">Visited sites appear here automatically.</span>
+        </div>
+      </div>
+      <div class="panel">
+        <div class="section-label">One-Click Sample Deep Links</div>
+        <div class="chip-list">
+          <button class="chip" type="button" data-preset='{"url":"https://radio.nixfred.com","profile":"m3-mcu2","mode":"driving","theme":"dark"}'>NIX/FM · Model 3 MCU2 Split</button>
+          <button class="chip" type="button" data-preset='{"url":"https://radio.nixfred.com","profile":"cybertruck","mode":"parked","theme":"dark"}'>NIX/FM · Cybertruck Parked</button>
+          <button class="chip" type="button" data-preset='{"url":"https://radio.nixfred.com","profile":"m3-mcu2","compare":true,"comparePreset":"day-night"}'>Compare · Day vs Night</button>
+          <button class="chip" type="button" data-preset='{"url":"https://en.wikipedia.org/wiki/Tesla_Model_3","profile":"msx-legacy","mode":"driving"}'>Legacy Vertical · Wikipedia</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+<script>
+  (function () {
+    const params = new URLSearchParams(location.search);
+    const initTheme = params.get('theme') === 'light' ? 'light' : 'dark';
+    document.documentElement.dataset.theme = initTheme;
+
+    function openTarget(raw) {
+      let target = (raw || '').trim();
+      if (!target) return;
+      if (!/^https?:\/\//i.test(target)) target = 'https://' + target;
+      if (window.parent && window.parent !== window) {
+        window.parent.postMessage({ source: 'tesla-start', type: 'tesla:navigate', url: target }, '*');
+      } else {
+        location.href = '/?url=' + encodeURIComponent(target);
+      }
+    }
+
+    document.getElementById('startForm').addEventListener('submit', function (ev) {
+      ev.preventDefault();
+      openTarget(document.getElementById('startUrlInput').value);
+    });
+
+    document.querySelectorAll('[data-url]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        openTarget(btn.getAttribute('data-url'));
+      });
+    });
+
+    document.querySelectorAll('[data-preset]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        try {
+          const preset = JSON.parse(btn.getAttribute('data-preset') || '{}');
+          if (window.parent && window.parent !== window) {
+            window.parent.postMessage({ source: 'tesla-start', type: 'tesla:apply-preset', preset }, '*');
+          }
+        } catch {}
+      });
+    });
+
+    function renderRecent() {
+      const box = document.getElementById('recentList');
+      try {
+        const items = JSON.parse(localStorage.getItem('tesla_emu_history') || '[]');
+        if (!Array.isArray(items) || items.length === 0) return;
+        box.innerHTML = '';
+        items.slice(0, 6).forEach(function (u) {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'chip';
+          try {
+            const parsed = new URL(u);
+            btn.textContent = parsed.hostname + (parsed.pathname !== '/' ? parsed.pathname.slice(0, 18) : '');
+          } catch {
+            btn.textContent = u.slice(0, 28);
+          }
+          btn.title = u;
+          btn.addEventListener('click', function () { openTarget(u); });
+          box.appendChild(btn);
+        });
+      } catch {}
+    }
+    renderRecent();
+
+    window.addEventListener('message', function (ev) {
+      const msg = ev.data;
+      if (!msg || typeof msg !== 'object' || msg.source !== 'tesla-host') return;
+      if (msg.type === 'tesla:set-theme') {
+        document.documentElement.dataset.theme = msg.theme === 'light' ? 'light' : 'dark';
+      }
+      if (msg.type === 'tesla:refresh-history') {
+        renderRecent();
+      }
+    });
+  })();
+</script>
+</body>
+</html>

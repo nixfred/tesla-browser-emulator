@@ -1,0 +1,263 @@
+export type ProfileId =
+  | 'm3-mcu2'
+  | 'm3-mcu3'
+  | 'msx-refresh'
+  | 'msx-legacy'
+  | 'cybertruck'
+  | 'rear-screen';
+
+export type FirmwareId =
+  | 'tesla-2026-mcu2'
+  | 'tesla-2026-mcu3'
+  | 'tesla-2024'
+  | 'qtcarbrowser'
+  | 'custom';
+
+export type DriveMode = 'driving' | 'parked';
+export type ThemeMode = 'dark' | 'light';
+
+export interface Dimensions {
+  width: number;
+  height: number;
+}
+
+export interface HardwareProfile {
+  id: ProfileId;
+  name: string;
+  shortName: string;
+  mcu: string;
+  screenSpec: string;
+  orientation: 'landscape' | 'portrait';
+  panel: Dimensions;
+  driving: Dimensions;
+  parked: Dimensions;
+  theater?: Dimensions;
+  hasDrivingStrip: boolean;
+  chromeStyle: 'standard' | 'vertical' | 'cybertruck' | 'rear';
+  strictAtom: boolean;
+  defaultFirmware: FirmwareId;
+  perfNote: string;
+  paneNote: string;
+  carLabel: string;
+}
+
+export interface FirmwarePreset {
+  id: FirmwareId;
+  label: string;
+  shortLabel: string;
+  userAgent: string;
+  secChUa: string | null;
+  secChUaPlatform: string | null;
+  secChUaMobile: string | null;
+  chromiumMajor: string | null;
+  teslaYear: string | null;
+  platform: string;
+  vendor: string;
+}
+
+export const DESKTOP_CHROME_UA =
+  'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36';
+
+export const HARDWARE_PROFILES: readonly HardwareProfile[] = [
+  {
+    id: 'm3-mcu2',
+    name: 'Model 3 / Y MCU2 (Intel Atom)',
+    shortName: 'Model 3 MCU2',
+    mcu: 'Intel Atom (2018-2021)',
+    screenSpec: '15.0" Landscape',
+    orientation: 'landscape',
+    panel: { width: 1920, height: 1200 },
+    driving: { width: 1184, height: 920 },
+    parked: { width: 1920, height: 1040 },
+    theater: { width: 1920, height: 1200 },
+    hasDrivingStrip: true,
+    chromeStyle: 'standard',
+    strictAtom: true,
+    defaultFirmware: 'tesla-2026-mcu2',
+    perfNote: 'Strict Atom budget · 30fps warn / low RAM',
+    paneNote: 'Right ~62% split pane',
+    carLabel: 'MODEL 3',
+  },
+  {
+    id: 'm3-mcu3',
+    name: 'Model 3 / Y MCU3 (AMD Ryzen)',
+    shortName: 'Model 3 MCU3',
+    mcu: 'AMD Ryzen (2022+ / Highland)',
+    screenSpec: '15.4" Landscape',
+    orientation: 'landscape',
+    panel: { width: 1920, height: 1200 },
+    driving: { width: 1210, height: 936 },
+    parked: { width: 1920, height: 1056 },
+    hasDrivingStrip: true,
+    chromeStyle: 'standard',
+    strictAtom: false,
+    defaultFirmware: 'tesla-2026-mcu3',
+    perfNote: 'Modern Ryzen · 60fps budget',
+    paneNote: 'Right ~63% split pane',
+    carLabel: 'MODEL 3',
+  },
+  {
+    id: 'msx-refresh',
+    name: 'Model S / X Refresh (17" Ryzen)',
+    shortName: 'Model S/X Refresh',
+    mcu: 'MCU3 AMD Ryzen (2021+)',
+    screenSpec: '17.0" Landscape',
+    orientation: 'landscape',
+    panel: { width: 2200, height: 1300 },
+    driving: { width: 1420, height: 1020 },
+    parked: { width: 2200, height: 1140 },
+    hasDrivingStrip: true,
+    chromeStyle: 'standard',
+    strictAtom: false,
+    defaultFirmware: 'tesla-2026-mcu3',
+    perfNote: 'Modern Ryzen · High-res canvas',
+    paneNote: 'Right ~65% split pane',
+    carLabel: 'MODEL S',
+  },
+  {
+    id: 'msx-legacy',
+    name: 'Model S / X Legacy (17" Vertical)',
+    shortName: 'Model S/X Legacy',
+    mcu: 'MCU1 / MCU2 Vertical',
+    screenSpec: '17.0" Portrait',
+    orientation: 'portrait',
+    panel: { width: 1200, height: 1920 },
+    driving: { width: 1200, height: 840 },
+    parked: { width: 1200, height: 1620 },
+    hasDrivingStrip: true,
+    chromeStyle: 'vertical',
+    strictAtom: true,
+    defaultFirmware: 'tesla-2026-mcu2',
+    perfNote: 'Strict Atom/Tegra · Optional QtCarBrowser',
+    paneNote: 'Half-height portrait card',
+    carLabel: 'MODEL S',
+  },
+  {
+    id: 'cybertruck',
+    name: 'Cybertruck (18.5" Angular MCU3)',
+    shortName: 'Cybertruck',
+    mcu: 'MCU3 Angular UI (2024+)',
+    screenSpec: '18.5" Landscape',
+    orientation: 'landscape',
+    panel: { width: 2560, height: 1440 },
+    driving: { width: 1660, height: 1140 },
+    parked: { width: 2560, height: 1280 },
+    hasDrivingStrip: true,
+    chromeStyle: 'cybertruck',
+    strictAtom: false,
+    defaultFirmware: 'tesla-2026-mcu3',
+    perfNote: 'Modern Ryzen · Angular chrome',
+    paneNote: 'Right ~65% split pane',
+    carLabel: 'CYBERTRUCK',
+  },
+  {
+    id: 'rear-screen',
+    name: 'Rear Passenger Display (8.0"/9.4")',
+    shortName: 'Rear Screen',
+    mcu: 'Model S/X / Highland / CT',
+    screenSpec: '8.0"/9.4" Landscape',
+    orientation: 'landscape',
+    panel: { width: 1280, height: 800 },
+    driving: { width: 1280, height: 680 },
+    parked: { width: 1280, height: 740 },
+    hasDrivingStrip: false,
+    chromeStyle: 'rear',
+    strictAtom: false,
+    defaultFirmware: 'tesla-2026-mcu3',
+    perfNote: 'Compact touch UI · Strict tap targets',
+    paneNote: 'Always full-width',
+    carLabel: 'REAR',
+  },
+] as const;
+
+export const FIRMWARE_PRESETS: readonly FirmwarePreset[] = [
+  {
+    id: 'tesla-2026-mcu2',
+    label: 'Tesla 2026.x (MCU2 Atom)',
+    shortLabel: 'Tesla/2026.2.6 (MCU2 Atom)',
+    userAgent:
+      'Mozilla/5.0 (X11; GNU/Linux) AppleWebKit/537.36 (KHTML, like Gecko) Chromium/114.0.5735.198 Chrome/114.0.5735.198 Safari/537.36 Tesla/2026.2.6-e4b91a0',
+    secChUa: '"Chromium";v="114", "Tesla";v="2026"',
+    secChUaPlatform: '"Linux"',
+    secChUaMobile: '?0',
+    chromiumMajor: '114',
+    teslaYear: '2026',
+    platform: 'Linux x86_64',
+    vendor: 'Google Inc.',
+  },
+  {
+    id: 'tesla-2026-mcu3',
+    label: 'Tesla 2026.x (MCU3 Ryzen)',
+    shortLabel: 'Tesla/2026.8.1 (MCU3 Ryzen)',
+    userAgent:
+      'Mozilla/5.0 (X11; GNU/Linux) AppleWebKit/537.36 (KHTML, like Gecko) Chromium/128.0.6613.137 Chrome/128.0.6613.137 Safari/537.36 Tesla/2026.8.1-9c2f104',
+    secChUa: '"Chromium";v="128", "Tesla";v="2026"',
+    secChUaPlatform: '"Linux"',
+    secChUaMobile: '?0',
+    chromiumMajor: '128',
+    teslaYear: '2026',
+    platform: 'Linux x86_64',
+    vendor: 'Google Inc.',
+  },
+  {
+    id: 'tesla-2024',
+    label: 'Tesla 2024.x (Holiday)',
+    shortLabel: 'Tesla/2024.44.25 (Holiday)',
+    userAgent:
+      'Mozilla/5.0 (X11; GNU/Linux) AppleWebKit/537.36 (KHTML, like Gecko) Chromium/111.0.5563.64 Chrome/111.0.5563.64 Safari/537.36 Tesla/2024.44.25-3a19d2',
+    secChUa: '"Chromium";v="111", "Tesla";v="2024"',
+    secChUaPlatform: '"Linux"',
+    secChUaMobile: '?0',
+    chromiumMajor: '111',
+    teslaYear: '2024',
+    platform: 'Linux x86_64',
+    vendor: 'Google Inc.',
+  },
+  {
+    id: 'qtcarbrowser',
+    label: 'Legacy QtCarBrowser (MCU1)',
+    shortLabel: 'QtCarBrowser (MCU1 Legacy)',
+    userAgent:
+      'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/534.34 (KHTML, like Gecko) QtCarBrowser Safari/534.34',
+    secChUa: null,
+    secChUaPlatform: null,
+    secChUaMobile: null,
+    chromiumMajor: null,
+    teslaYear: null,
+    platform: 'Linux x86_64',
+    vendor: '',
+  },
+  {
+    id: 'custom',
+    label: 'Custom UA + Headers',
+    shortLabel: 'Custom UA',
+    userAgent:
+      'Mozilla/5.0 (X11; GNU/Linux) AppleWebKit/537.36 (KHTML, like Gecko) Chromium/114.0.5735.198 Chrome/114.0.5735.198 Safari/537.36 Tesla/2026.2.6-e4b91a0',
+    secChUa: '"Chromium";v="114", "Tesla";v="2026"',
+    secChUaPlatform: '"Linux"',
+    secChUaMobile: '?0',
+    chromiumMajor: '114',
+    teslaYear: '2026',
+    platform: 'Linux x86_64',
+    vendor: 'Google Inc.',
+  },
+] as const;
+
+export function getProfile(id: string | null | undefined): HardwareProfile {
+  return HARDWARE_PROFILES.find((p) => p.id === id) ?? HARDWARE_PROFILES[0];
+}
+
+export function getFirmwarePreset(id: string | null | undefined): FirmwarePreset {
+  return FIRMWARE_PRESETS.find((f) => f.id === id) ?? FIRMWARE_PRESETS[0];
+}
+
+export function getViewportForProfile(
+  profile: HardwareProfile,
+  mode: DriveMode,
+  custom?: Dimensions | null
+): Dimensions {
+  if (custom && custom.width >= 320 && custom.height >= 240) {
+    return { width: Math.round(custom.width), height: Math.round(custom.height) };
+  }
+  return mode === 'parked' ? profile.parked : profile.driving;
+}

@@ -1,0 +1,31 @@
+name = "tesla-browser-emulator"
+main = "src/worker/index.ts"
+compatibility_date = "2026-11-24"
+
+# Canonical domain + short 301 alias attached to the same Worker.
+# Cloudflare manages DNS records & TLS certificates automatically on deploy.
+workers_dev = false
+preview_urls = false
+
+[[routes]]
+pattern = "teslabrowser.nixfred.com"
+custom_domain = true
+
+[[routes]]
+pattern = "tb.nixfred.com"
+custom_domain = true
+
+[build]
+command = "bun run build"
+
+# run_worker_first = true ensures tb.nixfred.com returns 301 on every path
+# (including / and /start) before static assets respond.
+[assets]
+directory = "./dist"
+binding = "ASSETS"
+run_worker_first = true
+
+[vars]
+APP_VERSION = "1.0.0"
+CANONICAL_HOST = "teslabrowser.nixfred.com"
+SHORT_HOST = "tb.nixfred.com"
