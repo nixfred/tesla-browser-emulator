@@ -177,12 +177,23 @@ export function detectTeslaVehicle(signals: VehicleSignals): DetectedVehicle {
   let profileId: ProfileId = mcuTier === 'MCU3' ? 'm3-mcu3' : 'm3-mcu2';
   const refW = sw || vw;
   const refH = sh || vh;
+  const hasExplicitAmdGpu =
+    gpuLower.includes('amd') ||
+    gpuLower.includes('radeon') ||
+    gpuLower.includes('navi') ||
+    gpuLower.includes('renoir') ||
+    gpuLower.includes('vangogh');
 
   if (refW > 0 && refH > 0) {
     if (refH > refW) {
       profileId = 'msx-legacy';
       confidence += 12;
       evidence.push(`Portrait touchscreen (${refW}x${refH}) -> Model S/X Legacy 17" Vertical`);
+      if (mcuTier === 'MCU3' && !hasExplicitAmdGpu) {
+        mcuTier = 'MCU2';
+        mcuDetail = 'Intel Atom (Legacy 17" Portrait)';
+        recommendedFirmware = 'tesla-2026-mcu2';
+      }
     } else if (refW >= 2400 || (vw >= 1580 && vw <= 1720 && vh >= 1080)) {
       profileId = 'cybertruck';
       confidence += 12;
@@ -205,8 +216,20 @@ export function detectTeslaVehicle(signals: VehicleSignals): DetectedVehicle {
   }
 
   // 3. Driving Split vs Parked Fullscreen
+  // Portrait legacy (1200x1920) and Rear Screen (1280x800) are full-width in both modes;
+  // differentiate Drive vs Park by vertical height ratio instead of width ratio.
   let detectedMode: DriveMode = 'driving';
-  if (sw > 0 && vw > 0) {
+  if ((profileId === 'msx-legacy' || profileId === 'rear-screen') && sh > 0 && vh > 0) {
+    const hRatio = vh / sh;
+    const threshold = profileId === 'msx-legacy' ? 0.72 : 0.89;
+    if (hRatio >= threshold) {
+      detectedMode = 'parked';
+      evidence.push(`Viewport/screen height ratio ${(hRatio * 100).toFixed(0)}% -> Parked Fullscreen`);
+    } else {
+      detectedMode = 'driving';
+      evidence.push(`Viewport/screen height ratio ${(hRatio * 100).toFixed(0)}% -> Driving Split-Screen`);
+    }
+  } else if (sw > 0 && vw > 0) {
     const ratio = vw / sw;
     if (ratio >= 0.88) {
       detectedMode = 'parked';

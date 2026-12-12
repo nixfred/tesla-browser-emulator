@@ -207,8 +207,8 @@ function buildDeepLink(state: AppState, host: 'canonical' | 'short' | 'current')
   if (state.url) params.set('url', state.url);
   if (state.profileId !== 'm3-mcu2') params.set('profile', state.profileId);
   else if (state.url) params.set('profile', state.profileId);
-  if (state.mode !== 'driving') params.set('mode', state.mode);
-  if (state.theme !== 'dark') params.set('theme', state.theme);
+  if (state.mode !== 'driving' || state.url || state.compare) params.set('mode', state.mode);
+  if (state.theme !== 'dark' || state.url || state.compare) params.set('theme', state.theme);
   if (state.transport === 'direct') params.set('proxy', '0');
   const defaultFw = getProfile(state.profileId).defaultFirmware;
   if (state.fwId !== defaultFw) params.set('fw', state.fwId);
@@ -732,6 +732,7 @@ function bootstrap(): void {
 
   // ---------------- IFRAME POSTMESSAGE BRIDGE ----------------
   window.addEventListener('message', (ev) => {
+    if (ev.origin !== location.origin) return;
     const msg = ev.data;
     if (!msg || typeof msg !== 'object') return;
 

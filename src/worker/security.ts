@@ -412,6 +412,7 @@ export function sanitizeProxiedHeaders(upstream: Headers, contentTypeOverride?: 
     'public-key-pins',
     'report-to',
     'nel',
+    'service-worker-allowed',
   ]);
 
   upstream.forEach((value, key) => {
@@ -423,6 +424,7 @@ export function sanitizeProxiedHeaders(upstream: Headers, contentTypeOverride?: 
   if (contentTypeOverride) {
     out.set('content-type', contentTypeOverride);
   }
+  out.set('content-security-policy', "worker-src 'none'; frame-ancestors 'self'");
   out.set('x-robots-tag', 'noindex, nofollow');
   out.set('cache-control', 'no-store');
   out.set('referrer-policy', 'no-referrer');
@@ -450,6 +452,14 @@ export class RateLimiter {
       for (const [k, list] of this.buckets.entries()) {
         if (list.length === 0 || list[list.length - 1] <= cutoff) {
           this.buckets.delete(k);
+        }
+      }
+      // If still over cap with active keys, evict oldest entries (Map preserves insertion order)
+      if (this.buckets.size > 4096) {
+        let toDrop = this.buckets.size - 4096;
+        for (const k of this.buckets.keys()) {
+          this.buckets.delete(k);
+          if (--toDrop <= 0) break;
         }
       }
     }

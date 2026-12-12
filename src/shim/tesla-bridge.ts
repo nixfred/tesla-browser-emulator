@@ -302,6 +302,9 @@
           parsed.protocol = targetParsed.protocol === 'https:' ? 'wss:' : 'ws:';
           parsed.host = targetParsed.host;
           nextUrl = parsed.toString();
+        } else if (parsed.protocol === 'http:' || parsed.protocol === 'https:') {
+          parsed.protocol = parsed.protocol === 'https:' ? 'wss:' : 'ws:';
+          nextUrl = parsed.toString();
         }
       } catch {
         // leave nextUrl as-is
@@ -348,20 +351,53 @@
   // =========================================================================
   interface TrackedMql {
     query: string;
-    wantsDark: boolean;
+    evaluate: () => boolean;
     mql: any;
     listeners: Set<(ev: any) => void>;
   }
   const trackedColorMqls: TrackedMql[] = [];
   const nativeMatchMedia = window.matchMedia ? window.matchMedia.bind(window) : null;
 
+  function evalColorSchemeQuery(query: string): boolean {
+    // Evaluate each comma-separated media query list item independently
+    const parts = query.split(',');
+    for (const rawPart of parts) {
+      let part = rawPart.trim();
+      const negated = /^not\s+/i.test(part);
+      if (negated) part = part.replace(/^not\s+/i, '').trim();
+
+      let colorMatches = true;
+      const stripped = part.replace(/\(\s*prefers-color-scheme\s*:\s*(dark|light)\s*\)/gi, (_m, scheme: string) => {
+        if (scheme.toLowerCase() !== currentTheme) colorMatches = false;
+        return 'all';
+      });
+      // Clean up dangling "all and" / "and all"
+      const remainder = stripped
+        .replace(/\ball\s+and\s+/gi, '')
+        .replace(/\s+and\s+all\b/gi, '')
+        .trim();
+
+      let restMatches = true;
+      if (remainder && remainder.toLowerCase() !== 'all' && nativeMatchMedia) {
+        try {
+          restMatches = nativeMatchMedia(remainder).matches;
+        } catch {
+          restMatches = true;
+        }
+      }
+      const partResult = colorMatches && restMatches;
+      if (negated ? !partResult : partResult) return true;
+    }
+    return false;
+  }
+
   function applyThemeToDom(): void {
     const root = document.documentElement;
     if (!root) return;
     root.dataset.teslaTheme = currentTheme;
-    root.style.colorScheme = currentTheme;
+    root.style.colorScheme = currentTheme === 'dark' ? 'only dark' : 'only light';
     for (const item of trackedColorMqls) {
-      const matches = item.wantsDark ? currentTheme === 'dark' : currentTheme === 'light';
+      const matches = item.evaluate();
       if (item.mql.matches !== matches) {
         item.mql.matches = matches;
         const ev = { matches, media: item.query, type: 'change' };
@@ -385,16 +421,15 @@
 
   if (nativeMatchMedia) {
     window.matchMedia = function (query: string): MediaQueryList {
-      const darkMatch = /\(\s*prefers-color-scheme\s*:\s*dark\s*\)/i.test(query);
-      const lightMatch = /\(\s*prefers-color-scheme\s*:\s*light\s*\)/i.test(query);
-      if (!darkMatch && !lightMatch) {
+      const hasColorScheme = /\(\s*prefers-color-scheme\s*:\s*(dark|light)\s*\)/i.test(query);
+      if (!hasColorScheme) {
         return nativeMatchMedia(query);
       }
       const listeners = new Set<(ev: any) => void>();
-      const wantsDark = darkMatch;
+      const evaluate = () => evalColorSchemeQuery(query);
       const synthetic: any = {
         media: query,
-        matches: wantsDark ? currentTheme === 'dark' : currentTheme === 'light',
+        matches: evaluate(),
         onchange: null,
         addEventListener: (_type: string, fn: (ev: any) => void) => listeners.add(fn),
         removeEventListener: (_type: string, fn: (ev: any) => void) => listeners.delete(fn),
@@ -402,7 +437,7 @@
         removeListener: (fn: (ev: any) => void) => listeners.delete(fn),
         dispatchEvent: () => true,
       };
-      trackedColorMqls.push({ query, wantsDark, mql: synthetic, listeners });
+      trackedColorMqls.push({ query, evaluate, mql: synthetic, listeners });
       return synthetic as MediaQueryList;
     };
   }
@@ -646,7 +681,9 @@
           // ignore autoplay error
         }
       }
-      dispatchSyntheticMediaKey('MediaPlayPause');
+      if (handledBy === 'synthetic-key') {
+        dispatchSyntheticMediaKey('MediaPlayPause');
+      }
       broadcastMediaState();
       postToHost('tesla:wheel-ack', { action, handledBy, playbackState: currentPlaybackState });
       return;
@@ -666,14 +703,16 @@
           });
         }
       }
-      const keyMap: Record<string, string> = {
-        previoustrack: 'MediaTrackPrevious',
-        nexttrack: 'MediaTrackNext',
-        play: 'MediaPlayPause',
-        pause: 'MediaPlayPause',
-        stop: 'MediaStop',
-      };
-      dispatchSyntheticMediaKey(keyMap[action] || 'Enter');
+      if (handledBy === 'synthetic-key') {
+        const keyMap: Record<string, string> = {
+          previoustrack: 'MediaTrackPrevious',
+          nexttrack: 'MediaTrackNext',
+          play: 'MediaPlayPause',
+          pause: 'MediaPlayPause',
+          stop: 'MediaStop',
+        };
+        dispatchSyntheticMediaKey(keyMap[action] || 'Enter');
+      }
       setTimeout(() => {
         broadcastMediaState();
         scheduleTelemetry(250);
@@ -1303,9 +1342,28 @@
   }
 
   // =========================================================================
-  // 9. HOST COMMAND LISTENER
+  // 9. HOST COMMAND LISTENER + IN-IFRAME WHEEL SHORTCUTS
   // =========================================================================
+  window.addEventListener('keydown', (ev) => {
+    const tag = (ev.target as HTMLElement | null)?.tagName;
+    if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || (ev.target as HTMLElement | null)?.isContentEditable) {
+      return;
+    }
+    if (ev.metaKey || ev.ctrlKey || ev.altKey) return;
+    if (ev.key === '[') {
+      ev.preventDefault();
+      handleWheelAction('previoustrack');
+    } else if (ev.key === ']') {
+      ev.preventDefault();
+      handleWheelAction('nexttrack');
+    } else if (ev.code === 'Space' && (actionHandlers.size > 0 || getMediaElements().length > 0)) {
+      ev.preventDefault();
+      handleWheelAction('playpause');
+    }
+  });
+
   window.addEventListener('message', (ev) => {
+    if (ev.origin !== getProxyOrigin()) return;
     const msg = ev.data;
     if (!msg || typeof msg !== 'object' || msg.source !== 'tesla-host') return;
 

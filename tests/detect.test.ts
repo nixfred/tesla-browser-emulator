@@ -86,6 +86,18 @@ describe('Multi-Signal Tesla Car & MCU Auto-Detection', () => {
     });
     expect(legacy.profileId).toBe('msx-legacy');
     expect(legacy.mcuTier).toBe('MCU1');
+    expect(legacy.detectedMode).toBe('driving');
+
+    const legacyParked = detectTeslaVehicle({
+      userAgent: getFirmwarePreset('tesla-2026-mcu3').userAgent,
+      screenWidth: 1200,
+      screenHeight: 1920,
+      viewportWidth: 1200,
+      viewportHeight: 1620,
+    });
+    expect(legacyParked.profileId).toBe('msx-legacy');
+    expect(legacyParked.mcuTier).toBe('MCU2');
+    expect(legacyParked.detectedMode).toBe('parked');
 
     const rear = detectTeslaVehicle({
       userAgent: getFirmwarePreset('tesla-2026-mcu3').userAgent,
@@ -95,6 +107,17 @@ describe('Multi-Signal Tesla Car & MCU Auto-Detection', () => {
       viewportHeight: 680,
     });
     expect(rear.profileId).toBe('rear-screen');
+    expect(rear.detectedMode).toBe('driving');
+
+    const rearParked = detectTeslaVehicle({
+      userAgent: getFirmwarePreset('tesla-2026-mcu3').userAgent,
+      screenWidth: 1280,
+      screenHeight: 800,
+      viewportWidth: 1280,
+      viewportHeight: 740,
+    });
+    expect(rearParked.profileId).toBe('rear-screen');
+    expect(rearParked.detectedMode).toBe('parked');
   });
 
   test('/api/detect edge endpoint detects Tesla vehicle from headers + query params', async () => {

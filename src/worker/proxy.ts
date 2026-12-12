@@ -553,14 +553,20 @@ function buildShimConfigObject(
 }
 
 function resolveProxyOrigin(req: Request, reqUrl: URL): string {
-  // Support local wrangler dev where custom_domain routes rewrite reqUrl.host to production domain
-  const po = reqUrl.searchParams.get('po');
-  if (po && /^https?:\/\/(127\.0\.0\.1|localhost)(:\d+)?$/i.test(po)) {
-    return po;
-  }
+  // Support local wrangler dev where custom_domain routes rewrite reqUrl.host to production domain.
+  // Only honor ?po= when the incoming request itself is already hitting localhost / 127.0.0.1.
   const hostHdr = req.headers.get('host');
-  if (hostHdr && /^(127\.0\.0\.1|localhost)(:\d+)?$/i.test(hostHdr)) {
-    return `http://${hostHdr}`;
+  const isLocalHost =
+    (hostHdr !== null && /^(127\.0\.0\.1|localhost)(:\d+)?$/i.test(hostHdr)) ||
+    /^(127\.0\.0\.1|localhost)$/i.test(reqUrl.hostname);
+  if (isLocalHost) {
+    const po = reqUrl.searchParams.get('po');
+    if (po && /^https?:\/\/(127\.0\.0\.1|localhost)(:\d+)?$/i.test(po)) {
+      return po;
+    }
+    if (hostHdr && /^(127\.0\.0\.1|localhost)(:\d+)?$/i.test(hostHdr)) {
+      return `http://${hostHdr}`;
+    }
   }
   return reqUrl.origin;
 }
@@ -893,7 +899,7 @@ export async function handleAsset(
   const upstreamRes = fetched.response;
   const contentType = upstreamRes.headers.get('content-type') || 'application/octet-stream';
   const outHeaders = sanitizeProxiedHeaders(upstreamRes.headers, contentType);
-  outHeaders.set('access-control-allow-origin', '*');
+  // Same-origin iframe does not need wildcard CORS; omit ACAO to prevent open CORS-proxy abuse.
 
   if (req.method === 'HEAD') {
     return new Response(null, { status: upstreamRes.status, headers: outHeaders });

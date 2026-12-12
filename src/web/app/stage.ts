@@ -378,6 +378,7 @@ export class StageController {
     theme: ThemeMode,
     state: AppState
   ): void {
+    iframe.style.colorScheme = theme === 'dark' ? 'only dark' : 'only light';
     try {
       iframe.contentWindow?.postMessage(
         { source: 'tesla-host', type: 'tesla:set-theme', theme },
@@ -578,7 +579,7 @@ export class StageController {
               <div class="ts-viewport-wrap" style="width:${vp.width}px;height:${vp.height}px;">
                 <iframe
                   class="tesla-iframe"
-                  style="width:${vp.width}px;height:${vp.height}px;"
+                  style="width:${vp.width}px;height:${vp.height}px;color-scheme:${desc.theme === 'dark' ? 'only dark' : 'only light'};"
                   sandbox="allow-scripts allow-forms allow-same-origin allow-popups allow-presentation"
                   allow="autoplay; fullscreen"
                   referrerpolicy="no-referrer"
@@ -703,18 +704,21 @@ export class StageController {
     const availH = Math.max(160, this.container.clientHeight - padY);
     const perPaneW = this.panes.length > 1 ? (availW - gap) / 2 : availW;
 
-    let primaryScale = 1;
-    for (let i = 0; i < this.panes.length; i++) {
-      const rp = this.panes[i];
+    // Use one shared scale across Compare panes so tap targets stay comparable 1:1
+    let sharedScale = 1;
+    for (const rp of this.panes) {
       const s = Math.min(perPaneW / rp.outerW, availH / rp.outerH, 1);
-      const clamped = Math.max(0.12, s);
+      sharedScale = Math.min(sharedScale, s);
+    }
+    const clamped = Math.max(0.12, sharedScale);
+
+    for (const rp of this.panes) {
       rp.slotEl.style.width = `${Math.floor(rp.outerW * clamped)}px`;
       rp.slotEl.style.height = `${Math.floor(rp.outerH * clamped)}px`;
       rp.unitEl.style.transform = `scale(${clamped})`;
-      if (i === 0) primaryScale = clamped;
     }
 
-    this.callbacks.onScaleChanged(Math.round(primaryScale * 100));
+    this.callbacks.onScaleChanged(Math.round(clamped * 100));
   }
 
   private updateClocks(): void {

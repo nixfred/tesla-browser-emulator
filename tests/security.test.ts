@@ -163,18 +163,20 @@ describe('Redirect Hop SSRF & Abuse Guardrails', () => {
     expect(loopRes.status).toBe(403);
   });
 
-  test('strips Set-Cookie, X-Frame-Options, CSP and sets X-Robots-Tag', () => {
+  test('strips Set-Cookie, X-Frame-Options, Service-Worker-Allowed, replaces CSP, and sets X-Robots-Tag', () => {
     const upstream = new Headers({
       'content-type': 'text/html; charset=utf-8',
       'set-cookie': 'session=secret; HttpOnly',
       'x-frame-options': 'DENY',
+      'service-worker-allowed': '/',
       'content-security-policy': "frame-ancestors 'none'; default-src 'self'",
       'x-custom-ok': 'yes',
     });
     const out = sanitizeProxiedHeaders(upstream);
     expect(out.get('set-cookie')).toBeNull();
     expect(out.get('x-frame-options')).toBeNull();
-    expect(out.get('content-security-policy')).toBeNull();
+    expect(out.get('service-worker-allowed')).toBeNull();
+    expect(out.get('content-security-policy')).toBe("worker-src 'none'; frame-ancestors 'self'");
     expect(out.get('x-custom-ok')).toBe('yes');
     expect(out.get('x-robots-tag')).toBe('noindex, nofollow');
   });
