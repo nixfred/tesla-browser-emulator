@@ -521,24 +521,49 @@ html, body {
   flex-shrink: 0;
 }
 .ts-gears {
-  display: flex;
-  gap: 11px;
-  font-size: 23px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 21px;
   font-weight: 600;
   letter-spacing: 0.03em;
-  color: #515660;
+  color: #6b7280;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 10px;
+  padding: 2px 5px;
 }
 .ts-gears button {
   border: none;
   background: transparent;
   color: inherit;
   font: inherit;
-  padding: 2px 3px;
+  padding: 2px 8px;
+  border-radius: 7px;
   cursor: pointer;
+  transition: background 120ms ease, color 120ms ease;
+}
+.ts-gears button:hover {
+  background: rgba(255, 255, 255, 0.14);
+  color: #ffffff;
 }
 .ts-gears .gear-active {
+  background: rgba(255, 255, 255, 0.16);
   color: #ffffff;
   font-weight: 700;
+}
+.tesla-screen[data-theme="light"] .ts-right-top .ts-gears {
+  color: #64748b;
+  background: rgba(15, 23, 42, 0.05);
+  border-color: rgba(15, 23, 42, 0.14);
+}
+.tesla-screen[data-theme="light"] .ts-right-top .ts-gears button:hover {
+  background: rgba(15, 23, 42, 0.12);
+  color: #0f172a;
+}
+.tesla-screen[data-theme="light"] .ts-right-top .ts-gears .gear-active {
+  background: rgba(15, 23, 42, 0.14);
+  color: #0f172a;
 }
 
 .ts-batt {
@@ -1027,6 +1052,37 @@ html, body {
   border: 1px solid var(--ts-border);
   white-space: nowrap;
   flex-shrink: 0;
+}
+.ts-parked-btn {
+  height: 40px;
+  padding: 0 13px;
+  border-radius: 10px;
+  border: 1px solid rgba(59, 130, 246, 0.45);
+  background: rgba(59, 130, 246, 0.14);
+  color: var(--ts-text);
+  font-family: var(--mono);
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  white-space: nowrap;
+  flex-shrink: 0;
+  transition: background 120ms ease, border-color 120ms ease;
+}
+.ts-parked-btn:hover {
+  background: rgba(59, 130, 246, 0.28);
+  border-color: rgba(59, 130, 246, 0.75);
+}
+.ts-parked-btn.active {
+  background: var(--ts-accent);
+  border-color: var(--ts-accent);
+  color: #ffffff;
+}
+.ts-parked-btn.active:hover {
+  filter: brightness(1.08);
 }
 
 .ts-viewport-wrap {
