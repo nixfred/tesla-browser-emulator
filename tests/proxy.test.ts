@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'bun:test';
 import { routeRequest, type Env } from '../src/worker/index';
-import { buildSpoofConfig, rewriteCssUrls, type FetchLike } from '../src/worker/proxy';
+import { buildSpoofConfig, detectTeslaSignals, rewriteCssUrls, type FetchLike } from '../src/worker/proxy';
+import { TESLA_SHIM_JS } from '../src/worker/shim-bundle';
 
 describe('Worker Routing & tb.nixfred.com 301 Redirect', () => {
   test('tb.nixfred.com redirects 301 to teslabrowser.nixfred.com preserving path and query', async () => {
@@ -168,5 +169,24 @@ describe('Header Inspector & Desktop vs Tesla UA Diff (/api/inspect)', () => {
     expect(json.diff.adaptedForTesla).toBe(true);
     expect(json.diff.sizeDeltaBytes).toBe(-6000);
     expect(json.diff.reasons.length).toBeGreaterThan(0);
+  });
+
+  test('detectTeslaSignals recognizes frame-ancestors allowing the emulator origin and shim remaps WebSockets', () => {
+    const allowed = detectTeslaSignals(
+      [],
+      'https://example.com/app',
+      { 'content-security-policy': "default-src 'self'; frame-ancestors 'self' https://teslabrowser.nixfred.com" },
+      'https://teslabrowser.nixfred.com'
+    );
+    expect(allowed.frameBlockedUpstream).toBe(false);
+
+    const blocked = detectTeslaSignals(
+      [],
+      'https://example.com/app',
+      { 'content-security-policy': "default-src 'self'; frame-ancestors 'none'" },
+      'https://teslabrowser.nixfred.com'
+    );
+    expect(blocked.frameBlockedUpstream).toBe(true);
+    expect(TESLA_SHIM_JS).toContain('tesla:request-direct');
   });
 });

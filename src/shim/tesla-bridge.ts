@@ -287,6 +287,39 @@
     return nativeXhrOpen.call(this, method, rewritten, async ?? true, username ?? null, password ?? null);
   } as typeof XMLHttpRequest.prototype.open;
 
+  // Remap WebSockets accidentally resolved against proxyOrigin -> targetOrigin,
+  // and auto-request Direct iframe mode when an embeddable site opens live WebSockets.
+  const NativeWebSocket = win.WebSocket;
+  let requestedDirectForWs = false;
+  if (typeof NativeWebSocket === 'function') {
+    const WrappedWebSocket = function (url: string | URL, protocols?: string | string[]): WebSocket {
+      let nextUrl = String(url);
+      try {
+        const proxyHost = new URL(getProxyOrigin()).host;
+        const parsed = new URL(nextUrl, virtualUrl);
+        if (parsed.host === proxyHost && targetOrigin) {
+          const targetParsed = new URL(targetOrigin);
+          parsed.protocol = targetParsed.protocol === 'https:' ? 'wss:' : 'ws:';
+          parsed.host = targetParsed.host;
+          nextUrl = parsed.toString();
+        }
+      } catch {
+        // leave nextUrl as-is
+      }
+      if (!requestedDirectForWs && !cfg.meta?.frameBlockedUpstream) {
+        requestedDirectForWs = true;
+        postToHost('tesla:request-direct', { reason: 'WebSocket connection detected on embeddable site' });
+      }
+      return protocols !== undefined ? new NativeWebSocket(nextUrl, protocols) : new NativeWebSocket(nextUrl);
+    } as unknown as typeof WebSocket;
+    WrappedWebSocket.prototype = NativeWebSocket.prototype;
+    Object.defineProperty(WrappedWebSocket, 'CONNECTING', { value: NativeWebSocket.CONNECTING });
+    Object.defineProperty(WrappedWebSocket, 'OPEN', { value: NativeWebSocket.OPEN });
+    Object.defineProperty(WrappedWebSocket, 'CLOSING', { value: NativeWebSocket.CLOSING });
+    Object.defineProperty(WrappedWebSocket, 'CLOSED', { value: NativeWebSocket.CLOSED });
+    win.WebSocket = WrappedWebSocket;
+  }
+
   // Keep SPA pushState/replaceState from corrupting /api/proxy or throwing SecurityError
   const wrapHistory = (fnName: 'pushState' | 'replaceState') => {
     const orig = history[fnName]?.bind(history);

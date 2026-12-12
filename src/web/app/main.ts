@@ -784,6 +784,17 @@ function bootstrap(): void {
         }
         break;
 
+      case 'tesla:request-direct':
+        if (isPrimary && state.transport === 'proxy' && state.url) {
+          state.transport = 'direct';
+          state.scorecard = null;
+          stage.render(state, true);
+          renderAllMeta();
+          inspector.render(state);
+          showToast('Switched to Direct mode (live WebSockets & cookies)');
+        }
+        break;
+
       case 'tesla:url-changed':
         if (isPrimary && typeof msg.url === 'string') {
           state.url = msg.url;

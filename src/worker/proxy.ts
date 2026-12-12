@@ -290,7 +290,8 @@ export async function fetchWithValidatedRedirects(
 export function detectTeslaSignals(
   hops: RedirectHop[],
   finalUrl: string,
-  responseHeaders: Record<string, string>
+  responseHeaders: Record<string, string>,
+  embedderOrigin = ''
 ): { signals: string[]; hasVaryUserAgent: boolean; frameBlockedUpstream: boolean } {
   const signals: string[] = [];
   const vary = responseHeaders['vary'] || '';
@@ -315,9 +316,20 @@ export function detectTeslaSignals(
 
   const xfo = (responseHeaders['x-frame-options'] || '').toLowerCase();
   const csp = (responseHeaders['content-security-policy'] || '').toLowerCase();
+  let cspBlocksFrame = false;
+  const faMatch = csp.match(/frame-ancestors\s+([^;]+)/);
+  if (faMatch) {
+    const tokens = faMatch[1].trim().split(/\s+/).filter(Boolean);
+    const emb = embedderOrigin.toLowerCase().replace(/\/+$/, '');
+    const allowsEmbedder =
+      tokens.includes('*') ||
+      tokens.includes('https:') ||
+      (Boolean(emb) && tokens.includes(emb));
+    cspBlocksFrame = !allowsEmbedder;
+  }
   const frameBlockedUpstream =
     Boolean(xfo && (xfo.includes('deny') || xfo.includes('sameorigin'))) ||
-    csp.includes('frame-ancestors');
+    cspBlocksFrame;
 
   return { signals, hasVaryUserAgent, frameBlockedUpstream };
 }
@@ -610,11 +622,13 @@ export async function handleProxy(
 
   const upstreamRes = fetched.response;
   const finalUrl = fetched.finalUrl;
+  const proxyOrigin = resolveProxyOrigin(req, reqUrl);
   const upstreamHeadersMap = headersToRecord(upstreamRes.headers);
   const { signals, hasVaryUserAgent, frameBlockedUpstream } = detectTeslaSignals(
     fetched.hops,
     finalUrl,
-    upstreamHeadersMap
+    upstreamHeadersMap,
+    proxyOrigin
   );
 
   const contentType = upstreamRes.headers.get('content-type') || 'text/html; charset=utf-8';
@@ -674,8 +688,6 @@ export async function handleProxy(
       }
     }
   }
-
-  const proxyOrigin = resolveProxyOrigin(req, reqUrl);
 
   const shimConfig = buildShimConfigObject(cfg, finalUrl, proxyOrigin, {
     status: upstreamRes.status,
