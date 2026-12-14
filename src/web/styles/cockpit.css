@@ -1085,6 +1085,51 @@ html, body {
   filter: brightness(1.08);
 }
 
+/* Theater Mode Floating Exit Bar */
+.ts-theater-bar {
+  position: absolute;
+  top: 14px;
+  right: 16px;
+  z-index: 30;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 10px;
+  border-radius: 12px;
+  background: rgba(8, 12, 20, 0.78);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  backdrop-filter: blur(8px);
+  opacity: 0.42;
+  transition: opacity 150ms ease;
+}
+.ts-theater-bar:hover {
+  opacity: 1;
+}
+.ts-theater-badge {
+  font-family: var(--mono);
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: #e2e8f0;
+  padding-right: 4px;
+}
+.ts-theater-btn {
+  height: 30px;
+  padding: 0 11px;
+  border-radius: 8px;
+  border: 1px solid rgba(59, 130, 246, 0.45);
+  background: rgba(59, 130, 246, 0.22);
+  color: #ffffff;
+  font-family: var(--mono);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  cursor: pointer;
+}
+.ts-theater-btn:hover {
+  background: rgba(59, 130, 246, 0.42);
+}
+
 .ts-viewport-wrap {
   position: relative;
   overflow: hidden;

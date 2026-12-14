@@ -13,8 +13,30 @@ export type FirmwareId =
   | 'qtcarbrowser'
   | 'custom';
 
-export type DriveMode = 'driving' | 'parked';
+export type DriveMode = 'driving' | 'parked' | 'theater';
 export type ThemeMode = 'dark' | 'light';
+
+export interface GeoPreset {
+  id: string;
+  label: string;
+  lat: number;
+  lng: number;
+  tz: string;
+}
+
+export const GEO_PRESETS: readonly GeoPreset[] = [
+  { id: 'atl', label: 'Atlanta, GA (ET)', lat: 33.749, lng: -84.388, tz: 'America/New_York' },
+  { id: 'fremont', label: 'Fremont Factory, CA (PT)', lat: 37.494, lng: -121.945, tz: 'America/Los_Angeles' },
+  { id: 'austin', label: 'Giga Texas, Austin (CT)', lat: 30.222, lng: -97.617, tz: 'America/Chicago' },
+  { id: 'nyc', label: 'New York, NY (ET)', lat: 40.713, lng: -74.006, tz: 'America/New_York' },
+  { id: 'london', label: 'London, UK (GMT/BST)', lat: 51.507, lng: -0.128, tz: 'Europe/London' },
+  { id: 'tokyo', label: 'Tokyo, JP (JST)', lat: 35.676, lng: 139.65, tz: 'Asia/Tokyo' },
+] as const;
+
+export function getGeoPreset(id: string | null | undefined): GeoPreset | null {
+  if (!id || id === 'off') return null;
+  return GEO_PRESETS.find((g) => g.id === id) ?? null;
+}
 
 export interface Dimensions {
   width: number;
@@ -101,6 +123,7 @@ export const HARDWARE_PROFILES: readonly HardwareProfile[] = [
     panel: { width: 1920, height: 1200 },
     driving: { width: 1210, height: 936 },
     parked: { width: 1920, height: 1056 },
+    theater: { width: 1920, height: 1200 },
     hasDrivingStrip: true,
     chromeStyle: 'standard',
     strictAtom: false,
@@ -125,6 +148,7 @@ export const HARDWARE_PROFILES: readonly HardwareProfile[] = [
     panel: { width: 2200, height: 1300 },
     driving: { width: 1420, height: 1020 },
     parked: { width: 2200, height: 1140 },
+    theater: { width: 2200, height: 1300 },
     hasDrivingStrip: true,
     chromeStyle: 'standard',
     strictAtom: false,
@@ -149,6 +173,7 @@ export const HARDWARE_PROFILES: readonly HardwareProfile[] = [
     panel: { width: 1200, height: 1920 },
     driving: { width: 1200, height: 840 },
     parked: { width: 1200, height: 1620 },
+    theater: { width: 1200, height: 1920 },
     hasDrivingStrip: true,
     chromeStyle: 'vertical',
     strictAtom: true,
@@ -173,6 +198,7 @@ export const HARDWARE_PROFILES: readonly HardwareProfile[] = [
     panel: { width: 2560, height: 1440 },
     driving: { width: 1660, height: 1140 },
     parked: { width: 2560, height: 1280 },
+    theater: { width: 2560, height: 1440 },
     hasDrivingStrip: true,
     chromeStyle: 'cybertruck',
     strictAtom: false,
@@ -197,6 +223,7 @@ export const HARDWARE_PROFILES: readonly HardwareProfile[] = [
     panel: { width: 1280, height: 800 },
     driving: { width: 1280, height: 680 },
     parked: { width: 1280, height: 740 },
+    theater: { width: 1280, height: 800 },
     hasDrivingStrip: false,
     chromeStyle: 'rear',
     strictAtom: false,
@@ -301,5 +328,6 @@ export function getViewportForProfile(
   if (custom && custom.width >= 320 && custom.height >= 240) {
     return { width: Math.round(custom.width), height: Math.round(custom.height) };
   }
+  if (mode === 'theater') return profile.theater ?? profile.panel;
   return mode === 'parked' ? profile.parked : profile.driving;
 }

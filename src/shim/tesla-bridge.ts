@@ -24,6 +24,7 @@
     theme: 'dark' | 'light';
     profileId: string;
     paneId: string;
+    geo?: { lat: number; lng: number; tz: string } | null;
     hardware?: {
       panelWidth: number;
       panelHeight: number;
@@ -206,7 +207,126 @@
     return /\.(mp3|aac|ogg|m3u8|mp4|webm|flac|wav)(\?|$)/i.test(u) || /\/stream/i.test(u);
   }
 
-  function rewriteRequestUrl(rawInput: string, method: string): string {
+  let activeGeo: { lat: number; lng: number; tz: string } | null = cfg.geo ?? null;
+
+  // =========================================================================
+  // 1b. PINNED GPS & TIMEZONE SPOOFING
+  // =========================================================================
+  const NativeDateTimeFormat = Intl.DateTimeFormat;
+  const nativeGetTimezoneOffset = Date.prototype.getTimezoneOffset;
+
+  function computeTzOffsetMinutes(date: Date, tz: string): number | null {
+    try {
+      const parts = new NativeDateTimeFormat('en-US', {
+        timeZone: tz,
+        hourCycle: 'h23',
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit',
+        hour: '2-digit',
+        minute: '2-digit',
+        second: '2-digit',
+      }).formatToParts(date);
+      const get = (t: string) => Number(parts.find((p) => p.type === t)?.value || 0);
+      const asUtc = Date.UTC(get('year'), get('month') - 1, get('day'), get('hour'), get('minute'), get('second'));
+      return Math.round((date.getTime() - asUtc) / 60000);
+    } catch {
+      return null;
+    }
+  }
+
+  try {
+    const PatchedDTF = function (this: any, locales?: any, options?: Intl.DateTimeFormatOptions) {
+      if (activeGeo?.tz && (!options || !options.timeZone)) {
+        const merged = { ...(options || {}), timeZone: activeGeo.tz };
+        return new NativeDateTimeFormat(locales, merged);
+      }
+      return new NativeDateTimeFormat(locales, options);
+    } as unknown as typeof Intl.DateTimeFormat;
+    (PatchedDTF as any).prototype = NativeDateTimeFormat.prototype;
+    PatchedDTF.supportedLocalesOf = NativeDateTimeFormat.supportedLocalesOf.bind(NativeDateTimeFormat);
+    (Intl as any).DateTimeFormat = PatchedDTF;
+
+    Date.prototype.getTimezoneOffset = function (this: Date): number {
+      if (activeGeo?.tz) {
+        const off = computeTzOffsetMinutes(this, activeGeo.tz);
+        if (off !== null) return off;
+      }
+      return nativeGetTimezoneOffset.call(this);
+    };
+  } catch {
+    // ignore if Intl/Date frozen
+  }
+
+  function makeGeoPosition(lat: number, lng: number): GeolocationPosition {
+    const coords = {
+      latitude: lat,
+      longitude: lng,
+      altitude: null,
+      accuracy: 15,
+      altitudeAccuracy: null,
+      heading: null,
+      speed: null,
+      toJSON() {
+        return { latitude: lat, longitude: lng, accuracy: 15 };
+      },
+    };
+    return {
+      coords: coords as GeolocationCoordinates,
+      timestamp: Date.now(),
+      toJSON() {
+        return { coords: coords.toJSON(), timestamp: this.timestamp };
+      },
+    } as GeolocationPosition;
+  }
+
+  try {
+    const nativeGeo = navigator.geolocation;
+    if (nativeGeo) {
+      const origGetPos = nativeGeo.getCurrentPosition?.bind(nativeGeo);
+      const origWatchPos = nativeGeo.watchPosition?.bind(nativeGeo);
+      const origClearWatch = nativeGeo.clearWatch?.bind(nativeGeo);
+      let nextWatchId = 9000;
+      Object.defineProperty(navigator, 'geolocation', {
+        configurable: true,
+        get: () => ({
+          getCurrentPosition(success: PositionCallback, error?: PositionErrorCallback | null, opts?: PositionOptions) {
+            if (activeGeo) {
+              setTimeout(() => success(makeGeoPosition(activeGeo!.lat, activeGeo!.lng)), 20);
+              return;
+            }
+            origGetPos?.(success, error, opts);
+          },
+          watchPosition(success: PositionCallback, error?: PositionErrorCallback | null, opts?: PositionOptions) {
+            if (activeGeo) {
+              const id = ++nextWatchId;
+              setTimeout(() => success(makeGeoPosition(activeGeo!.lat, activeGeo!.lng)), 20);
+              return id;
+            }
+            return origWatchPos ? origWatchPos(success, error, opts) : 0;
+          },
+          clearWatch(id: number) {
+            if (id >= 9000) return;
+            origClearWatch?.(id);
+          },
+        }),
+      });
+    }
+  } catch {
+    // ignore geolocation patch error
+  }
+
+  function reportNetEscape(kind: 'fetch' | 'xhr' | 'ws', method: string, url: string, reason: string): void {
+    postToHost('tesla:net-escape', {
+      kind,
+      method: method.toUpperCase(),
+      url: url.slice(0, 260),
+      reason,
+      ts: Date.now(),
+    });
+  }
+
+  function rewriteRequestUrl(rawInput: string, method: string, kind: 'fetch' | 'xhr' = 'fetch'): string {
     const upperMethod = (method || 'GET').toUpperCase();
     const proxyOrigin = getProxyOrigin();
     if (!rawInput || rawInput.startsWith('data:') || rawInput.startsWith('blob:')) {
@@ -236,17 +356,28 @@
       resolved = new URL(`${resolved.pathname}${resolved.search}${resolved.hash}`, targetOrigin);
     }
 
+    const fullStr = resolved.toString();
+    const isHttp = resolved.protocol === 'http:' || resolved.protocol === 'https:';
+    const isGetOrHead = upperMethod === 'GET' || upperMethod === 'HEAD';
+    const isSameTarget = resolved.origin === targetOrigin;
+    const isStream = isLiveMediaStreamUrl(fullStr);
+
     // Only GET/HEAD go through /api/asset; leave live media streams and POST/PUT direct
-    if (
-      (upperMethod === 'GET' || upperMethod === 'HEAD') &&
-      (resolved.protocol === 'http:' || resolved.protocol === 'https:') &&
-      resolved.origin === targetOrigin &&
-      !isLiveMediaStreamUrl(resolved.toString())
-    ) {
-      return buildAssetProxyUrl(resolved.toString());
+    if (isGetOrHead && isHttp && isSameTarget && !isStream) {
+      return buildAssetProxyUrl(fullStr);
     }
 
-    return resolved.toString();
+    if (isHttp) {
+      const reason = !isGetOrHead
+        ? `method:${upperMethod}`
+        : !isSameTarget
+          ? 'cross-origin'
+          : isStream
+            ? 'live-stream'
+            : 'direct';
+      reportNetEscape(kind, upperMethod, fullStr, reason);
+    }
+    return fullStr;
   }
 
   const nativeFetch = window.fetch.bind(window);
@@ -283,7 +414,7 @@
     username?: string | null,
     password?: string | null
   ) {
-    const rewritten = rewriteRequestUrl(String(url), method);
+    const rewritten = rewriteRequestUrl(String(url), method, 'xhr');
     return nativeXhrOpen.call(this, method, rewritten, async ?? true, username ?? null, password ?? null);
   } as typeof XMLHttpRequest.prototype.open;
 
@@ -309,6 +440,7 @@
       } catch {
         // leave nextUrl as-is
       }
+      reportNetEscape('ws', 'WS', nextUrl, 'websocket');
       if (!requestedDirectForWs && !cfg.meta?.frameBlockedUpstream) {
         requestedDirectForWs = true;
         postToHost('tesla:request-direct', { reason: 'WebSocket connection detected on embeddable site' });
@@ -717,6 +849,36 @@
         broadcastMediaState();
         scheduleTelemetry(250);
       }, 200);
+      postToHost('tesla:wheel-ack', { action, handledBy });
+      return;
+    }
+
+    if (action === 'seekbackward' || action === 'seekforward') {
+      const offset = 10;
+      const handler = actionHandlers.get(action);
+      if (handler) {
+        try {
+          handler({ action, seekOffset: offset });
+          handledBy = `mediaSession:${action}`;
+        } catch (err) {
+          postToHost('tesla:console', {
+            level: 'error',
+            args: [`MediaSession ${action} error:`, String(err)],
+            ts: Date.now(),
+          });
+        }
+      } else if (mediaEls.length > 0) {
+        const target = mediaEls[0];
+        try {
+          const delta = action === 'seekforward' ? offset : -offset;
+          const dur = Number.isFinite(target.duration) ? target.duration : Infinity;
+          target.currentTime = Math.max(0, Math.min(dur, (target.currentTime || 0) + delta));
+          handledBy = `html-media:${action}`;
+        } catch {
+          // ignore seek error on live streams
+        }
+      }
+      broadcastMediaState();
       postToHost('tesla:wheel-ack', { action, handledBy });
       return;
     }
@@ -1254,6 +1416,63 @@
     return Array.from(risky);
   }
 
+  function runQtCarBrowserLint(): Array<{ token: string; kind: 'js' | 'css'; detail: string }> {
+    if (cfg.fwId !== 'qtcarbrowser' && cfg.hardware?.mcuTier !== 'MCU1') {
+      return [];
+    }
+    const found = new Map<string, { token: string; kind: 'js' | 'css'; detail: string }>();
+    const jsChecks: Array<{ token: string; re: RegExp; detail: string }> = [
+      { token: 'fetch()', re: /\bfetch\s*\(/, detail: 'window.fetch is absent in QtWebKit 534 (use XMLHttpRequest)' },
+      { token: 'optional-chaining (?.)', re: /\?\.[A-Za-z_$[(]/, detail: 'ES2020 optional chaining causes SyntaxError in MCU1' },
+      { token: 'WebSocket', re: /\bnew\s+WebSocket\s*\(/, detail: 'Modern RFC6455 WebSocket unsupported on legacy QtCarBrowser' },
+      { token: 'async/await', re: /\basync\s+(?:function|\()/, detail: 'ES2017 async/await causes SyntaxError in QtWebKit 534' },
+    ];
+    const cssChecks: Array<{ token: string; re: RegExp; detail: string }> = [
+      { token: 'CSS Grid', re: /display\s*:\s*grid|grid-template/i, detail: 'CSS Grid layout is unsupported in QtWebKit 534' },
+      { token: ':focus-visible', re: /:focus-visible\b/i, detail: ':focus-visible selector is ignored in QtWebKit 534' },
+      { token: 'CSS Variables', re: /var\s*\(\s*--/i, detail: 'CSS custom properties (var(--x)) are unsupported in MCU1' },
+      { token: 'backdrop-filter', re: /backdrop-filter\s*:/i, detail: 'backdrop-filter is unsupported in QtWebKit 534' },
+    ];
+
+    document.querySelectorAll('script:not([data-tesla-emu])').forEach((el) => {
+      const txt = el.textContent || '';
+      if (!txt) return;
+      for (const chk of jsChecks) {
+        if (!found.has(chk.token) && chk.re.test(txt)) {
+          found.set(chk.token, { token: chk.token, kind: 'js', detail: chk.detail });
+        }
+      }
+    });
+
+    const cssChunks: string[] = [];
+    document.querySelectorAll('style:not([data-tesla-emu-ui])').forEach((el) => {
+      if (el.textContent) cssChunks.push(el.textContent);
+    });
+    try {
+      for (const sheet of Array.from(document.styleSheets)) {
+        try {
+          for (const rule of Array.from(sheet.cssRules || [])) {
+            cssChunks.push(rule.cssText);
+            if (cssChunks.length > 400) break;
+          }
+        } catch {
+          // ignore cross-origin stylesheet
+        }
+      }
+    } catch {
+      // ignore
+    }
+    const allCss = cssChunks.join('\n');
+    if (allCss) {
+      for (const chk of cssChecks) {
+        if (!found.has(chk.token) && chk.re.test(allCss)) {
+          found.set(chk.token, { token: chk.token, kind: 'css', detail: chk.detail });
+        }
+      }
+    }
+    return Array.from(found.values());
+  }
+
   function collectAndSendTelemetry(): void {
     if (!document.body || !document.documentElement) return;
     ensureOverlayUi();
@@ -1279,6 +1498,7 @@
     const videoCount = document.querySelectorAll('video').length;
     const riskyCodecs = detectRiskyCodecs();
     const backdropFilterCount = countBackdropFilters();
+    const qtLint = runQtCarBrowserLint();
 
     postToHost('tesla:telemetry', {
       data: {
@@ -1316,6 +1536,7 @@
           riskyCodecs,
         },
         uaVerified: navigator.userAgent,
+        qtLint,
         fingerprint: {
           userAgent: navigator.userAgent,
           secChUa: cfg.chromiumMajor ? `"Chromium";v="${cfg.chromiumMajor}"${cfg.teslaYear ? `, "Tesla";v="${cfg.teslaYear}"` : ''}` : null,
@@ -1356,6 +1577,18 @@
     } else if (ev.key === ']') {
       ev.preventDefault();
       handleWheelAction('nexttrack');
+    } else if (ev.key === ',') {
+      ev.preventDefault();
+      handleWheelAction('seekbackward');
+    } else if (ev.key === '.') {
+      ev.preventDefault();
+      handleWheelAction('seekforward');
+    } else if (ev.key === '-') {
+      ev.preventDefault();
+      handleWheelAction('voldown');
+    } else if (ev.key === '=') {
+      ev.preventDefault();
+      handleWheelAction('volup');
     } else if (ev.code === 'Space' && (actionHandlers.size > 0 || getMediaElements().length > 0)) {
       ev.preventDefault();
       handleWheelAction('playpause');
@@ -1393,6 +1626,12 @@
         break;
       case 'tesla:wheel-action':
         handleWheelAction(String(msg.action || ''));
+        break;
+      case 'tesla:set-geo':
+        activeGeo =
+          msg.geo && typeof msg.geo.lat === 'number' && typeof msg.geo.lng === 'number'
+            ? { lat: msg.geo.lat, lng: msg.geo.lng, tz: String(msg.geo.tz || 'America/New_York') }
+            : null;
         break;
       case 'tesla:request-telemetry':
         collectAndSendTelemetry();

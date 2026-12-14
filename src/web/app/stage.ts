@@ -71,6 +71,10 @@ export function buildIframeSrc(state: AppState, pane: PaneDescriptor): string {
   if (hdrB64) {
     params.set('headers', hdrB64);
   }
+  if (state.geoSpoof) {
+    params.set('geo', `${state.geoSpoof.lat},${state.geoSpoof.lng}`);
+    params.set('tz', state.geoSpoof.tz);
+  }
   if (/^https?:\/\/(127\.0\.0\.1|localhost)(:\d+)?$/i.test(location.origin)) {
     params.set('po', location.origin);
   }
@@ -167,7 +171,7 @@ interface RenderedPane {
   slotEl: HTMLDivElement;
   unitEl: HTMLDivElement;
   iframeEl: HTMLIFrameElement;
-  addrInputEl: HTMLInputElement;
+  addrInputEl: HTMLInputElement | null;
   glareEl: HTMLDivElement;
   outerW: number;
   outerH: number;
@@ -230,7 +234,7 @@ export class StageController {
 
       rp.glareEl.classList.toggle('active', state.audits.glare);
 
-      if (document.activeElement !== rp.addrInputEl) {
+      if (rp.addrInputEl && document.activeElement !== rp.addrInputEl) {
         rp.addrInputEl.value = state.url || 'tesla://start-page';
       }
 
@@ -286,7 +290,7 @@ export class StageController {
 
   updateAddressBars(url: string): void {
     for (const rp of this.panes) {
-      if (document.activeElement !== rp.addrInputEl) {
+      if (rp.addrInputEl && document.activeElement !== rp.addrInputEl) {
         rp.addrInputEl.value = url || 'tesla://start-page';
       }
     }
@@ -395,6 +399,14 @@ export class StageController {
         },
         '*'
       );
+      iframe.contentWindow?.postMessage(
+        {
+          source: 'tesla-host',
+          type: 'tesla:set-geo',
+          geo: state.geoSpoof,
+        },
+        '*'
+      );
     } catch {
       // ignore cross-origin direct mode
     }
@@ -407,6 +419,7 @@ export class StageController {
     for (const desc of active) {
       const vp = getViewportForProfile(desc.profile, desc.mode, state.customViewport);
       const isVertical = desc.profile.orientation === 'portrait';
+      const isTheater = desc.mode === 'theater';
       const showStrip = desc.profile.hasDrivingStrip && desc.mode === 'driving';
       const bezelPad = state.audits.bezel ? BEZEL_PAD : 0;
 
@@ -416,8 +429,10 @@ export class StageController {
           ? Math.max(460, desc.profile.panel.height - vp.height - RIGHT_TOP_H - CHROME_BAR_H - DOCK_H)
           : 0;
 
+      const chromeH = isTheater ? 0 : RIGHT_TOP_H + CHROME_BAR_H;
+      const dockH = isTheater ? 0 : DOCK_H;
       const screenW = vp.width + stripW;
-      const screenH = stripH + RIGHT_TOP_H + CHROME_BAR_H + vp.height + DOCK_H;
+      const screenH = stripH + chromeH + vp.height + dockH;
       const outerW = screenW + bezelPad * 2;
       const outerH = screenH + bezelPad * 2;
 
@@ -530,7 +545,32 @@ export class StageController {
           </div>`
         : '';
 
-      unitEl.innerHTML = `
+      unitEl.innerHTML = isTheater
+        ? `
+        <div class="tesla-screen ts-theater-mode" data-theme="${desc.theme}">
+          <div class="ts-body">
+            <div class="ts-browser-pane" style="width:${vp.width}px;height:${vp.height}px;position:relative;">
+              <div class="ts-theater-bar">
+                <span class="ts-theater-badge">THEATER &middot; ${vp.width}&times;${vp.height}</span>
+                <button type="button" class="ts-theater-btn" data-gear-mode="parked" title="Exit Theater to Parked Fullscreen">PARKED</button>
+                <button type="button" class="ts-theater-btn" data-gear-mode="driving" title="Exit Theater to Driving Split-Screen">DRIVING</button>
+              </div>
+              <div class="ts-viewport-wrap" style="width:${vp.width}px;height:${vp.height}px;">
+                <iframe
+                  class="tesla-iframe"
+                  style="width:${vp.width}px;height:${vp.height}px;color-scheme:${desc.theme === 'dark' ? 'only dark' : 'only light'};"
+                  sandbox="allow-scripts allow-forms allow-same-origin allow-popups allow-presentation"
+                  allow="autoplay; fullscreen"
+                  referrerpolicy="no-referrer"
+                  title="Tesla Theater Viewport (${escapeAttr(desc.profile.shortName)})"
+                ></iframe>
+                <div class="ts-glare-overlay${state.audits.glare ? ' active' : ''}"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      `
+        : `
         <div class="tesla-screen" data-theme="${desc.theme}">
           <div class="ts-body${isVertical ? ' layout-vertical' : ''}">
             ${stripHtml}
@@ -618,21 +658,23 @@ export class StageController {
       `;
 
       const iframeEl = unitEl.querySelector<HTMLIFrameElement>('.tesla-iframe')!;
-      const addrInputEl = unitEl.querySelector<HTMLInputElement>('.ts-addr-input')!;
-      const addrForm = unitEl.querySelector<HTMLFormElement>('.ts-addr-form')!;
+      const addrInputEl = unitEl.querySelector<HTMLInputElement>('.ts-addr-input');
+      const addrForm = unitEl.querySelector<HTMLFormElement>('.ts-addr-form');
       const glareEl = unitEl.querySelector<HTMLDivElement>('.ts-glare-overlay')!;
 
-      addrForm.addEventListener('submit', (ev) => {
-        ev.preventDefault();
-        const raw = addrInputEl.value.trim();
-        if (!raw || raw === 'tesla://start-page') {
-          this.callbacks.onGoHome();
-        } else {
-          this.callbacks.onNavigate(raw);
-        }
-      });
+      if (addrForm && addrInputEl) {
+        addrForm.addEventListener('submit', (ev) => {
+          ev.preventDefault();
+          const raw = addrInputEl.value.trim();
+          if (!raw || raw === 'tesla://start-page') {
+            this.callbacks.onGoHome();
+          } else {
+            this.callbacks.onNavigate(raw);
+          }
+        });
 
-      addrInputEl.addEventListener('focus', () => addrInputEl.select());
+        addrInputEl.addEventListener('focus', () => addrInputEl.select());
+      }
 
       unitEl.querySelectorAll('[data-nav="back"]').forEach((el) => el.addEventListener('click', () => this.callbacks.onGoBack()));
       unitEl.querySelectorAll('[data-nav="forward"]').forEach((el) => el.addEventListener('click', () => this.callbacks.onGoForward()));

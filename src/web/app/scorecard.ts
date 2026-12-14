@@ -274,9 +274,22 @@ export function computeScorecard(
       });
     }
 
+    if (fwId === 'qtcarbrowser') {
+      const qtIssues = telemetry.qtLint ?? [];
+      if (qtIssues.length === 0) {
+        checks.push({ status: 'pass', text: 'QtCarBrowser (MCU1) lint clean (no ES2017+/Grid/fetch detected)' });
+      } else {
+        pts -= Math.min(12, qtIssues.length * 3);
+        checks.push({
+          status: 'fail',
+          text: `QtCarBrowser (MCU1) incompatible tokens: ${qtIssues.map((q) => q.token).join(', ')}`,
+        });
+      }
+    }
+
     categories.push({
       id: 'mcu2',
-      name: 'MCU2 Atom Weight',
+      name: fwId === 'qtcarbrowser' ? 'MCU1 QtWebKit & Weight' : 'MCU2 Atom Weight',
       score: Math.max(0, pts),
       maxScore: 20,
       checks,

@@ -121,4 +121,19 @@ describe('Tesla Compatibility Scorecard', () => {
     expect(sc.total).toBeLessThan(35);
     expect(sc.grade).toBe('F');
   });
+
+  test('penalizes QtCarBrowser (MCU1) incompatible CSS/JS tokens when fwId is qtcarbrowser', () => {
+    const qtTel = makeTelemetry({
+      qtLint: [
+        { token: 'fetch()', kind: 'js', detail: 'no fetch' },
+        { token: 'CSS Grid', kind: 'css', detail: 'no grid' },
+        { token: 'optional-chaining (?.)', kind: 'js', detail: 'no ?.' },
+      ],
+    });
+    const sc = computeScorecard(qtTel, null, 'msx-legacy', 'qtcarbrowser');
+    const mcuCat = sc.categories.find((c) => c.id === 'mcu2')!;
+    expect(mcuCat.name).toContain('QtWebKit');
+    expect(mcuCat.score).toBeLessThan(20);
+    expect(mcuCat.checks.some((c) => c.status === 'fail' && c.text.includes('fetch()'))).toBe(true);
+  });
 });

@@ -20,9 +20,10 @@
 
         <select id="profileSelect" class="ctrl-select" aria-label="Tesla Hardware Profile" title="Select Tesla Vehicle &amp; MCU Profile"></select>
 
-        <div class="seg-group" role="group" aria-label="Driving or Parked Mode">
+        <div class="seg-group" role="group" aria-label="Driving, Parked, or Theater Mode">
           <button type="button" class="seg-btn active" data-mode="driving" id="modeDrivingBtn" title="Driving Split-Screen Viewport">Driving</button>
           <button type="button" class="seg-btn" data-mode="parked" id="modeParkedBtn" title="Parked Fullscreen Viewport">Parked</button>
+          <button type="button" class="seg-btn" data-mode="theater" id="modeTheaterBtn" title="Theater Full-Panel Viewport (No Chrome / Dock)">Theater</button>
         </div>
 
         <div class="seg-group" role="group" aria-label="Day or Night Theme">
@@ -111,17 +112,18 @@
           </div>
           <div class="wheel-row">
             <button type="button" class="wheel-btn" data-wheel="previoustrack" title="Previous Track / Channel ([)">&laquo; Prev</button>
-            <button type="button" class="wheel-btn primary" data-wheel="playpause" id="wheelPlayBtn" title="Play / Pause (Space)">Play / Pause</button>
+            <button type="button" class="wheel-btn primary" data-wheel="playpause" data-wheel-long="nexttrack" id="wheelPlayBtn" title="Click: Play/Pause (Space) · Hold: Next Track">Play / Pause</button>
             <button type="button" class="wheel-btn" data-wheel="nexttrack" title="Next Track / Channel (])">Next &raquo;</button>
           </div>
           <div class="wheel-subrow">
             <div class="vol-group">
-              <button type="button" class="vol-btn" data-wheel="voldown" title="Volume Down">Vol &minus;</button>
+              <button type="button" class="vol-btn" data-wheel="voldown" title="Left Wheel Down (-)">Vol &minus;</button>
               <span class="vol-val" id="wheelVolReadout">80%</span>
-              <button type="button" class="vol-btn" data-wheel="volup" title="Volume Up">Vol +</button>
-              <button type="button" class="vol-btn" data-wheel="click" title="Scroll Wheel Click">Click</button>
+              <button type="button" class="vol-btn" data-wheel="volup" title="Left Wheel Up (=)">Vol +</button>
+              <button type="button" class="vol-btn" data-wheel="seekbackward" data-wheel-long="previoustrack" title="Right Wheel: Seek -10s (,) · Hold: Prev">&minus;10s</button>
+              <button type="button" class="vol-btn" data-wheel="seekforward" data-wheel-long="nexttrack" title="Right Wheel: Seek +10s (.) · Hold: Next">+10s</button>
             </div>
-            <span class="key-hint">[ &middot; Space &middot; ]</span>
+            <span class="key-hint">, . [ ]</span>
           </div>
         </div>
 

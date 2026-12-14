@@ -60,6 +60,7 @@ export interface SpoofConfig {
   theme: 'dark' | 'light';
   profileId: string;
   paneId: string;
+  geo: { lat: number; lng: number; tz: string } | null;
 }
 
 export function buildSpoofConfig(url: URL): SpoofConfig {
@@ -72,6 +73,17 @@ export function buildSpoofConfig(url: URL): SpoofConfig {
   const theme = url.searchParams.get('theme') === 'light' ? 'light' : 'dark';
   const profileId = url.searchParams.get('profile') || 'm3-mcu2';
   const paneId = url.searchParams.get('pane') || 'primary';
+  let geo: { lat: number; lng: number; tz: string } | null = null;
+  const rawGeo = url.searchParams.get('geo') || '';
+  const rawTz = (url.searchParams.get('tz') || '').replace(/[^\w/+-]/g, '').slice(0, 64);
+  if (rawGeo) {
+    const parts = rawGeo.split(',');
+    const lat = Number(parts[0]);
+    const lng = Number(parts[1]);
+    if (Number.isFinite(lat) && Number.isFinite(lng) && lat >= -90 && lat <= 90 && lng >= -180 && lng <= 180) {
+      geo = { lat, lng, tz: rawTz || 'America/New_York' };
+    }
+  }
 
   return {
     fwId: preset.id,
@@ -83,6 +95,7 @@ export function buildSpoofConfig(url: URL): SpoofConfig {
     theme,
     profileId,
     paneId,
+    geo,
   };
 }
 
@@ -539,6 +552,7 @@ function buildShimConfigObject(
     theme: cfg.theme,
     profileId: profile.id,
     paneId: cfg.paneId,
+    geo: cfg.geo,
     hardware: {
       panelWidth: profile.panel.width,
       panelHeight: profile.panel.height,

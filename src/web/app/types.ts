@@ -89,6 +89,30 @@ export interface BridgeTelemetry {
   };
   uaVerified: string;
   fingerprint?: VehicleSignals;
+  qtLint?: QtLintIssue[];
+}
+
+export interface QtLintIssue {
+  token: string;
+  kind: 'js' | 'css';
+  detail: string;
+}
+
+export interface NetEscapeEntry {
+  id: number;
+  kind: 'fetch' | 'xhr' | 'ws';
+  method: string;
+  url: string;
+  reason: string;
+  ts: number;
+}
+
+export interface GeoSpoofConfig {
+  presetId: string;
+  lat: number;
+  lng: number;
+  tz: string;
+  label: string;
 }
 
 export interface ConsoleEntry {
@@ -148,6 +172,8 @@ export interface AppState {
   scorecard: ScorecardResult | null;
   consoleEntries: ConsoleEntry[];
   consoleFilter: 'all' | 'warn' | 'error';
+  netEscapes: NetEscapeEntry[];
+  geoSpoof: GeoSpoofConfig | null;
   lastScalePct: number;
   hostDetection: DetectedVehicle;
   emulatedDetection: DetectedVehicle;

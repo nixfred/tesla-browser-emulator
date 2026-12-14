@@ -1,6 +1,7 @@
 import { detectTeslaVehicle, type DetectedVehicle, type VehicleSignals } from '../../worker/detect';
 import {
   getFirmwarePreset,
+  getGeoPreset,
   getProfile,
   getViewportForProfile,
   HARDWARE_PROFILES,
@@ -120,13 +121,20 @@ function createInitialState(): AppState {
 
   const profile = getProfile(initialProfileId);
   const profile2 = getProfile(params.get('profile2') || 'm3-mcu3');
+  const rawMode = params.get('mode');
   const mode: DriveMode = hasExplicitMode
-    ? params.get('mode') === 'parked'
-      ? 'parked'
-      : 'driving'
+    ? rawMode === 'theater'
+      ? 'theater'
+      : rawMode === 'parked'
+        ? 'parked'
+        : 'driving'
     : hostDetection.isTesla
       ? hostDetection.detectedMode
       : 'driving';
+  const geoPreset = getGeoPreset(params.get('geo'));
+  const geoSpoof = geoPreset
+    ? { presetId: geoPreset.id, lat: geoPreset.lat, lng: geoPreset.lng, tz: geoPreset.tz, label: geoPreset.label }
+    : null;
   const theme: ThemeMode = params.get('theme') === 'light' ? 'light' : 'dark';
   const transport: TransportMode = params.get('proxy') === '0' ? 'direct' : 'proxy';
   const defaultFw = hostDetection.isTesla && !hasExplicitProfile
@@ -181,6 +189,8 @@ function createInitialState(): AppState {
     scorecard: null,
     consoleEntries: [],
     consoleFilter: 'all',
+    netEscapes: [],
+    geoSpoof,
     lastScalePct: 100,
     hostDetection,
     emulatedDetection: computeEmulatedDetection(profile.id, fwId, mode, customUa, null),
@@ -213,6 +223,7 @@ function buildDeepLink(state: AppState, host: 'canonical' | 'short' | 'current')
   const defaultFw = getProfile(state.profileId).defaultFirmware;
   if (state.fwId !== defaultFw) params.set('fw', state.fwId);
   if (state.fwId === 'custom' && state.customUa) params.set('ua', state.customUa);
+  if (state.geoSpoof) params.set('geo', state.geoSpoof.presetId);
   if (state.compare) {
     params.set('compare', '1');
     if (state.comparePreset !== 'driving-parked') params.set('comparePreset', state.comparePreset);
@@ -338,6 +349,7 @@ function bootstrap(): void {
 
     document.getElementById('modeDrivingBtn')?.classList.toggle('active', state.mode === 'driving');
     document.getElementById('modeParkedBtn')?.classList.toggle('active', state.mode === 'parked');
+    document.getElementById('modeTheaterBtn')?.classList.toggle('active', state.mode === 'theater');
     document.getElementById('themeDarkBtn')?.classList.toggle('active', state.theme === 'dark');
     document.getElementById('themeLightBtn')?.classList.toggle('active', state.theme === 'light');
     document.getElementById('modeProxyBtn')?.classList.toggle('active', state.transport === 'proxy');
@@ -405,6 +417,7 @@ function bootstrap(): void {
     const nextUrl = normalizeInputUrl(rawUrl);
     state.url = nextUrl;
     state.telemetry = null;
+    state.netEscapes = [];
     state.scorecard = null;
     state.inspect = null;
     state.inspectError = null;
@@ -523,15 +536,16 @@ function bootstrap(): void {
       inspector.render(state);
       showToast(`Matched your ${getProfile(state.profileId).shortName}`);
     },
-    onApplyUaConfig: (fwId, customUa, customHeaders, customViewport) => {
+    onApplyUaConfig: (fwId, customUa, customHeaders, customViewport, geoSpoof) => {
       state.fwId = fwId;
       state.customUa = customUa;
       state.customHeaders = customHeaders;
       state.customViewport = customViewport;
+      state.geoSpoof = geoSpoof;
       stage.render(state, true);
       renderAllMeta();
       if (state.url && state.transport === 'proxy') void runInspect(true);
-      showToast('UA & viewport settings applied');
+      showToast(geoSpoof ? `Applied UA & GPS (${geoSpoof.label})` : 'UA, viewport & GPS settings applied');
     },
     onCopyText: (txt, lbl) => {
       void copyToClipboard(txt, lbl);
@@ -587,6 +601,11 @@ function bootstrap(): void {
   });
   document.getElementById('modeParkedBtn')?.addEventListener('click', () => {
     state.mode = 'parked';
+    stage.render(state, false);
+    renderAllMeta();
+  });
+  document.getElementById('modeTheaterBtn')?.addEventListener('click', () => {
+    state.mode = 'theater';
     stage.render(state, false);
     renderAllMeta();
   });
@@ -860,6 +879,23 @@ function bootstrap(): void {
         }
         break;
       }
+
+      case 'tesla:net-escape':
+        if (isPrimary && typeof msg.url === 'string') {
+          state.netEscapes.push({
+            id: consoleSeq++,
+            kind: msg.kind === 'xhr' || msg.kind === 'ws' ? msg.kind : 'fetch',
+            method: String(msg.method || 'GET'),
+            url: msg.url,
+            reason: String(msg.reason || 'direct'),
+            ts: typeof msg.ts === 'number' ? msg.ts : Date.now(),
+          });
+          if (state.netEscapes.length > 60) state.netEscapes.shift();
+          if (state.activeTab === 'headers') {
+            inspector.render(state);
+          }
+        }
+        break;
 
       case 'tesla:telemetry':
         if (isPrimary && msg.data) {

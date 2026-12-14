@@ -1,7 +1,14 @@
 import { COPYABLE_DETECTOR_SNIPPET } from '../../worker/detect';
-import { FIRMWARE_PRESETS, getFirmwarePreset, getProfile, type FirmwareId } from '../../worker/profiles';
+import {
+  FIRMWARE_PRESETS,
+  GEO_PRESETS,
+  getFirmwarePreset,
+  getGeoPreset,
+  getProfile,
+  type FirmwareId,
+} from '../../worker/profiles';
 import { formatScorecardMarkdown } from './scorecard';
-import type { AppState, CustomHeaderRow, InspectorTab } from './types';
+import type { AppState, CustomHeaderRow, GeoSpoofConfig, InspectorTab } from './types';
 
 export interface InspectorCallbacks {
   onSelectTab: (tab: InspectorTab) => void;
@@ -12,7 +19,8 @@ export interface InspectorCallbacks {
     fwId: FirmwareId,
     customUa: string,
     customHeaders: CustomHeaderRow[],
-    customViewport: { width: number; height: number } | null
+    customViewport: { width: number; height: number } | null,
+    geoSpoof: GeoSpoofConfig | null
   ) => void;
   onCopyText: (text: string, label: string) => void;
   onClearConsole: () => void;
@@ -113,7 +121,8 @@ export class InspectorController {
         <div class="kv-line"><span class="kv-k">MCU Tier:</span> ${esc(emu.mcuTier)} (${esc(emu.mcuDetail)})</div>
         <div class="kv-line"><span class="kv-k">Panel / Cores:</span> ${profile.panel.width}&times;${profile.panel.height} · ${profile.cores} cores · ${profile.memoryGb} GB</div>
         <div class="kv-line"><span class="kv-k">Spoofed GPU:</span> ${esc(profile.gpuRenderer)}</div>
-        <div class="kv-line"><span class="kv-k">Mode:</span> ${emu.detectedMode === 'parked' ? 'Parked Fullscreen' : 'Driving Split-Screen'}</div>
+        <div class="kv-line"><span class="kv-k">Mode:</span> ${state.mode === 'theater' ? 'Theater Full-Panel' : emu.detectedMode === 'parked' ? 'Parked Fullscreen' : 'Driving Split-Screen'}</div>
+        ${state.geoSpoof ? `<div class="kv-line"><span class="kv-k">Pinned GPS/TZ:</span> ${esc(state.geoSpoof.label)} (${state.geoSpoof.lat.toFixed(3)}, ${state.geoSpoof.lng.toFixed(3)} · ${esc(state.geoSpoof.tz)})</div>` : ''}
         ${emu.evidence.map((e) => `<div class="kv-line">&bull; ${esc(e)}</div>`).join('')}
       </div>
 
@@ -282,9 +291,29 @@ export class InspectorController {
       .map(([k, v]) => `<div class="kv-line"><span class="kv-k">${esc(k)}:</span> ${esc(v)}</div>`)
       .join('');
 
+    const escapesHtml =
+      state.netEscapes.length === 0
+        ? '<div class="kv-line" style="color:var(--text-dim);">None yet (all same-origin GET/HEAD stayed inside proxy).</div>'
+        : state.netEscapes
+            .slice(-30)
+            .reverse()
+            .map(
+              (n) =>
+                `<div class="kv-line"><span class="chk-pill warn" style="margin-right:4px;">${esc(n.reason)}</span><span class="kv-k">${esc(n.method)}</span> ${esc(n.url)}</div>`
+            )
+            .join('');
+
+    const escapeBlockHtml = `
+      <div class="kv-block">
+        <div class="kv-title">PROXY-ESCAPE NETWORK LOG (${state.netEscapes.length})</div>
+        ${escapesHtml}
+      </div>
+    `;
+
     this.bodyEl.innerHTML = `
       ${btnHtml}
       ${diffHtml}
+      ${escapeBlockHtml}
       <div class="kv-block">
         <div class="kv-title">REDIRECT CHAIN (${ins.tesla.hops.length} HOP${ins.tesla.hops.length === 1 ? '' : 'S'} · ${ins.tesla.durationMs}ms)</div>
         ${hopsHtml}
@@ -350,6 +379,16 @@ export class InspectorController {
         </div>
       </div>
 
+      <div class="kv-block">
+        <label class="field-label" for="geoPresetSelect">Pinned GPS &amp; Timezone Spoof</label>
+        <select id="geoPresetSelect" class="ins-select">
+          <option value="off" ${!state.geoSpoof ? 'selected' : ''}>System Location &amp; Timezone (Off)</option>
+          ${GEO_PRESETS.map(
+            (g) => `<option value="${g.id}" ${state.geoSpoof?.presetId === g.id ? 'selected' : ''}>${esc(g.label)}</option>`
+          ).join('')}
+        </select>
+      </div>
+
       <button type="button" class="ins-btn primary" id="applyUaBtn" style="flex:none;height:30px;">Apply &amp; Reload Viewport</button>
     `;
 
@@ -409,7 +448,12 @@ export class InspectorController {
       const w = Number((document.getElementById('customVpW') as HTMLInputElement).value);
       const h = Number((document.getElementById('customVpH') as HTMLInputElement).value);
       const customVp = w >= 320 && h >= 240 ? { width: Math.round(w), height: Math.round(h) } : null;
-      this.callbacks.onApplyUaConfig(nextFw, nextUa, nextHeaders, customVp);
+      const geoVal = (document.getElementById('geoPresetSelect') as HTMLSelectElement | null)?.value || 'off';
+      const geoPreset = getGeoPreset(geoVal);
+      const nextGeo: GeoSpoofConfig | null = geoPreset
+        ? { presetId: geoPreset.id, lat: geoPreset.lat, lng: geoPreset.lng, tz: geoPreset.tz, label: geoPreset.label }
+        : null;
+      this.callbacks.onApplyUaConfig(nextFw, nextUa, nextHeaders, customVp, nextGeo);
     });
   }
 
